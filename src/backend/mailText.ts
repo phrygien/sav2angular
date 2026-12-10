@@ -156,7 +156,7 @@ export function renderText(message: string): string {
         .replace(/[ \t]+\n/g, '\n')
         .replace(/\n{3,}/g, '\n\n');
 
-    const cls = 'text-blue-600 underline dark:text-blue-400';
+    const cls = 'mail-link';
 
     msg = msg.replace(/\b(?:https?:\/\/|www\.)[^\s]*[^\s.,;:!?)\]]/gi, (m) => {
         const href = /^https?:\/\//i.test(m) ? m : `http://${m}`;

@@ -11,6 +11,15 @@ import {
     signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import Chart from 'chart.js/auto';
 import { firstValueFrom } from 'rxjs';
 import { ACTIVITY_METRICS, MONTH_OPTIONS, buildYearOptions } from '../../core/constants';
@@ -38,275 +47,441 @@ type DashboardTab = 'tickets' | 'partition' | 'repartition' | 'activite' | 'util
 @Component({
     selector: 'app-dashboard',
     standalone: true,
-    imports: [FormsModule],
+    imports: [
+        FormsModule,
+        MatCardModule,
+        MatTabsModule,
+        MatButtonModule,
+        MatIconModule,
+        MatFormFieldModule,
+        MatSelectModule,
+        MatInputModule,
+        MatDividerModule,
+        MatTooltipModule,
+    ],
+    styles: [`
+        .dash-wrap {
+            max-width: 90rem;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.75rem;
+            padding: 0.5rem 0 2.5rem;
+        }
+
+        .dash-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+
+        .section-heading {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .section-hint {
+            font-size: 0.8rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .projects-grid {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .project-card {
+            padding: 1.25rem;
+            background-color: var(--mat-sys-surface);
+        }
+
+        .project-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+
+        .project-name {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .project-kpis {
+            margin-top: 1rem;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+            text-align: center;
+        }
+
+        .kpi-tile {
+            padding: 0.6rem 0.4rem;
+            border-radius: var(--mat-sys-corner-small);
+        }
+        .kpi-amber { background-color: var(--accent-amber-bg); }
+        .kpi-blue { background-color: var(--mat-sys-primary-container); }
+        .kpi-green { background-color: var(--accent-green-bg); }
+
+        .kpi-val {
+            font-size: 1.1rem;
+            font-weight: 700;
+        }
+        .kpi-lbl {
+            font-size: 0.72rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .analytics-card {
+            background-color: var(--mat-sys-surface);
+            overflow: hidden;
+        }
+
+        .analytics-body {
+            min-height: 24rem;
+            padding: 1.5rem;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .chart-toolbar-end {
+            justify-content: flex-end;
+        }
+
+        .chart-controls {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .chart-total {
+            font-size: 0.875rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .chart-box {
+            position: relative;
+            height: 18rem;
+        }
+
+        .legend-list {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.76rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .analytics-footer {
+            background-color: var(--mat-sys-surface-container-low);
+            padding: 0.75rem 1.25rem;
+            font-size: 0.85rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .activity-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.78rem;
+        }
+        .activity-table th,
+        .activity-table td {
+            padding: 0.55rem 0.65rem;
+            border-bottom: 1px solid var(--mat-sys-outline-variant);
+            text-align: center;
+        }
+        .activity-table th:first-child,
+        .activity-table td:first-child {
+            text-align: left;
+            white-space: nowrap;
+        }
+        .activity-table thead th {
+            background-color: var(--mat-sys-surface-container-low);
+            color: var(--mat-sys-on-surface-variant);
+            font-weight: 700;
+        }
+        .activity-th-group {
+            border-left: 1px solid var(--mat-sys-outline-variant);
+        }
+        .activity-td-group {
+            border-left: 1px solid var(--mat-sys-outline-variant);
+            font-weight: 700;
+        }
+        .activity-zero {
+            color: var(--mat-sys-outline);
+        }
+
+        @media (min-width: 640px) {
+            .projects-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (min-width: 1024px) {
+            .dash-wrap { padding: 0.5rem 1rem 2.5rem; }
+            .projects-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+    `],
     template: `
-<div class="mx-auto flex max-w-[90rem] flex-1 flex-col gap-8 pb-10 pt-2 lg:px-4">
-    <div class="space-y-1">
-        <h1 class="text-2xl font-medium text-zinc-900 dark:text-white">Dashboard</h1>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">Vue d’ensemble de l’activité des tickets.</p>
+<div class="dash-wrap">
+    <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Vue d’ensemble de l’activité des tickets.</p>
     </div>
 
     <!-- Projets -->
-    <section class="space-y-4">
-        <div class="flex items-center justify-between">
+    <section class="dash-section">
+        <div class="section-head">
             <div>
-                <h2 class="text-sm font-medium text-zinc-900 dark:text-white">Projets</h2>
-                <p class="text-xs text-zinc-500 dark:text-zinc-400">Volume des tickets par boutique.</p>
+                <h2 class="section-heading">Projets</h2>
+                <p class="section-hint">Volume des tickets par boutique.</p>
             </div>
-            <button
-                type="button"
-                (click)="loadProjects()"
-                class="cursor-pointer rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-700"
-                title="Actualiser"
-            >
-                <i class="hgi-stroke hgi-refresh" [class.animate-spin]="loadingProjects()"></i>
+            <button mat-icon-button type="button" (click)="loadProjects()" matTooltip="Actualiser" aria-label="Actualiser les projets">
+                <mat-icon [class.is-spinning]="loadingProjects()">refresh</mat-icon>
             </button>
         </div>
 
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="projects-grid">
             @if (loadingProjects() && projects().length === 0) {
                 @for (idx of [1, 2, 3]; track idx) {
-                    <div class="h-32 animate-pulse rounded-xl border border-zinc-200 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-800"></div>
+                    <div class="skeleton-block" style="height: 8.5rem;"></div>
                 }
             }
             @for (proj of projects(); track proj.id) {
-                <div class="rounded-xl border border-zinc-300/70 bg-white p-5 shadow-2xs dark:border-zinc-700 dark:bg-zinc-800">
-                    <div class="flex items-center justify-between">
-                        <h3 class="text-base font-semibold text-zinc-900 dark:text-white">{{ proj.name }}</h3>
-                        <span class="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-bold tabular-nums text-zinc-800 dark:bg-zinc-700 dark:text-zinc-100">
-                            {{ proj.total }}
-                        </span>
+                <mat-card appearance="outlined" class="project-card">
+                    <div class="project-card-head">
+                        <h3 class="project-name">{{ proj.name }}</h3>
+                        <span class="mat-tag mat-tag-neutral tabular-nums">{{ proj.total }}</span>
                     </div>
-                    <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
-                        <div class="rounded-lg bg-amber-50 p-2 dark:bg-amber-500/10">
-                            <div class="font-bold tabular-nums text-amber-600 dark:text-amber-400">{{ proj.en_attente }}</div>
-                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">En attente</div>
+                    <div class="project-kpis tabular-nums">
+                        <div class="kpi-tile kpi-amber">
+                            <div class="kpi-val text-status-amber">{{ proj.en_attente }}</div>
+                            <div class="kpi-lbl">En attente</div>
                         </div>
-                        <div class="rounded-lg bg-blue-50 p-2 dark:bg-blue-500/10">
-                            <div class="font-bold tabular-nums text-blue-600 dark:text-blue-400">{{ proj.en_cours }}</div>
-                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">En cours</div>
+                        <div class="kpi-tile kpi-blue">
+                            <div class="kpi-val text-status-blue">{{ proj.en_cours }}</div>
+                            <div class="kpi-lbl">En cours</div>
                         </div>
-                        <div class="rounded-lg bg-green-50 p-2 dark:bg-green-500/10">
-                            <div class="font-bold tabular-nums text-green-600 dark:text-green-400">{{ proj.cloture }}</div>
-                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Clôturé</div>
+                        <div class="kpi-tile kpi-green">
+                            <div class="kpi-val text-status-green">{{ proj.cloture }}</div>
+                            <div class="kpi-lbl">Clôturé</div>
                         </div>
                     </div>
-                </div>
+                </mat-card>
             }
         </div>
     </section>
 
-    <div class="border-t border-dashed border-zinc-300 dark:border-zinc-700"></div>
+    <mat-divider />
 
     <!-- Analyses -->
-    <section class="space-y-4">
-        <div class="space-y-1">
-            <h2 class="text-sm font-medium text-zinc-900 dark:text-white">Analyses</h2>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Graphiques et détails de l’activité des tickets.</p>
+    <section class="dash-section">
+        <div>
+            <h2 class="section-heading">Analyses</h2>
+            <p class="page-subtitle">Graphiques et détails de l’activité des tickets.</p>
         </div>
 
-        <div class="overflow-hidden rounded-xl border border-zinc-300/70 bg-white dark:border-zinc-700 dark:bg-zinc-800">
-            <!-- Onglets -->
-            <div class="grid grid-cols-2 divide-x divide-zinc-200 border-b border-zinc-200 md:grid-cols-5 dark:divide-zinc-700 dark:border-zinc-700">
-                @for (t of tabList; track t.key) {
-                    <button
-                        type="button"
-                        (click)="selectTab(t.key)"
-                        class="-mb-px cursor-pointer border-b-2 px-5 py-3 text-left transition"
-                        [class]="tab() === t.key ? 'border-zinc-900 bg-white text-zinc-900 dark:border-white dark:bg-zinc-800 dark:text-white' : 'border-transparent bg-zinc-50 text-zinc-500 hover:text-zinc-900 dark:bg-zinc-900/60 dark:text-zinc-400 dark:hover:text-white'"
-                    >
-                        <div class="text-xs font-semibold">{{ t.label }}</div>
-                        <div class="mt-0.5 truncate text-xs opacity-70">{{ t.hint }}</div>
-                    </button>
-                }
-            </div>
-
-            <!-- Contenu -->
-            <div class="min-h-[24rem] p-6">
+        <mat-card appearance="outlined" class="analytics-card">
+            <mat-tab-group
+                [selectedIndex]="selectedTabIndex()"
+                (selectedIndexChange)="selectTabByIndex($event)"
+                preserveContent
+            >
                 <!-- TAB 1: TICKETS -->
-                <div [class.hidden]="tab() !== 'tickets'" class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm text-zinc-600 dark:text-zinc-300">
-                            Total sur la période : <span class="font-bold">{{ ticketsTotal() }}</span>
+                <mat-tab label="Tickets">
+                    <div class="analytics-body">
+                        <div class="chart-toolbar">
+                            <div class="chart-total">
+                                Total sur la période : <strong class="tabular-nums">{{ ticketsTotal() }}</strong>
+                            </div>
+                            <div class="chart-controls">
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:11rem;">
+                                    <mat-label>Période</mat-label>
+                                    <mat-select [(ngModel)]="ticketsRange" (ngModelChange)="loadTicketsChart()">
+                                        <mat-option value="7">7 derniers jours</mat-option>
+                                        <mat-option value="14">14 derniers jours</mat-option>
+                                        <mat-option value="30">30 derniers jours</mat-option>
+                                    </mat-select>
+                                </mat-form-field>
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:11rem;">
+                                    <mat-label>Statut</mat-label>
+                                    <mat-select [(ngModel)]="ticketsStatus" (ngModelChange)="loadTicketsChart()">
+                                        <mat-option value="all">Tous les statuts</mat-option>
+                                        <mat-option value="en attente">En attente</mat-option>
+                                        <mat-option value="en cours">En cours</mat-option>
+                                        <mat-option value="cloture">Clôturé</mat-option>
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <select
-                                [(ngModel)]="ticketsRange"
-                                (ngModelChange)="loadTicketsChart()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            >
-                                <option value="7">7 derniers jours</option>
-                                <option value="14">14 derniers jours</option>
-                                <option value="30">30 derniers jours</option>
-                            </select>
-                            <select
-                                [(ngModel)]="ticketsStatus"
-                                (ngModelChange)="loadTicketsChart()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            >
-                                <option value="all">Tous les statuts</option>
-                                <option value="en attente">En attente</option>
-                                <option value="en cours">En cours</option>
-                                <option value="cloture">Clôturé</option>
-                            </select>
-                        </div>
+                        <div class="chart-box"><canvas #ticketsCanvas></canvas></div>
                     </div>
-                    <div class="relative h-72"><canvas #ticketsCanvas></canvas></div>
-                </div>
+                </mat-tab>
 
                 <!-- TAB 2: PARTITION -->
-                <div [class.hidden]="tab() !== 'partition'" class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm text-zinc-600 dark:text-zinc-300">
-                            Total réparti : <span class="font-bold">{{ partitionTotal() }}</span>
+                <mat-tab label="Partition">
+                    <div class="analytics-body">
+                        <div class="chart-toolbar">
+                            <div class="chart-total">
+                                Total réparti : <strong class="tabular-nums">{{ partitionTotal() }}</strong>
+                            </div>
+                            <mat-form-field appearance="outline" class="mat-form-compact" style="width:12rem;">
+                                <mat-label>Projet</mat-label>
+                                <mat-select [(ngModel)]="partitionProject" (ngModelChange)="loadPartitionChart()">
+                                    <mat-option value="all">Tous les projets</mat-option>
+                                    @for (p of projects(); track p.id) {
+                                        <mat-option [value]="p.id.toString()">{{ p.name }}</mat-option>
+                                    }
+                                </mat-select>
+                            </mat-form-field>
                         </div>
-                        <select
-                            [(ngModel)]="partitionProject"
-                            (ngModelChange)="loadPartitionChart()"
-                            class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                        >
-                            <option value="all">Tous les projets</option>
-                            @for (p of projects(); track p.id) {
-                                <option [value]="p.id.toString()">{{ p.name }}</option>
-                            }
-                        </select>
+                        <div class="chart-box"><canvas #partitionCanvas></canvas></div>
                     </div>
-                    <div class="relative h-72"><canvas #partitionCanvas></canvas></div>
-                </div>
+                </mat-tab>
 
                 <!-- TAB 3: REPARTITION DONUT -->
-                <div [class.hidden]="tab() !== 'repartition'" class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="text-sm text-zinc-600 dark:text-zinc-300">
-                            Total catégories : <span class="font-bold">{{ donutTotal() }}</span>
+                <mat-tab label="Répartition">
+                    <div class="analytics-body">
+                        <div class="chart-toolbar">
+                            <div class="chart-total">
+                                Total catégories : <strong class="tabular-nums">{{ donutTotal() }}</strong>
+                            </div>
+                            <div class="chart-controls">
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:9.5rem;">
+                                    <mat-label>Mois</mat-label>
+                                    <mat-select [(ngModel)]="donutMonth" (ngModelChange)="loadDonutChart()">
+                                        @for (m of monthOptions; track m.value) {
+                                            <mat-option [value]="m.value">{{ m.label }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:7.5rem;">
+                                    <mat-label>Année</mat-label>
+                                    <mat-select [(ngModel)]="donutYear" (ngModelChange)="loadDonutChart()">
+                                        @for (y of yearOptions; track y.value) {
+                                            <mat-option [value]="y.value">{{ y.label }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>
                         </div>
-                        <div class="flex flex-wrap items-center gap-2">
-                            <select
-                                [(ngModel)]="donutMonth"
-                                (ngModelChange)="loadDonutChart()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            >
-                                @for (m of monthOptions; track m.value) {
-                                    <option [value]="m.value">{{ m.label }}</option>
-                                }
-                            </select>
-                            <select
-                                [(ngModel)]="donutYear"
-                                (ngModelChange)="loadDonutChart()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            >
-                                @for (y of yearOptions; track y.value) {
-                                    <option [value]="y.value">{{ y.label }}</option>
-                                }
-                            </select>
-                        </div>
+                        <div class="chart-box"><canvas #donutCanvas></canvas></div>
                     </div>
-                    <div class="relative h-72"><canvas #donutCanvas></canvas></div>
-                </div>
+                </mat-tab>
 
                 <!-- TAB 4: ACTIVITE -->
-                <div [class.hidden]="tab() !== 'activite'" class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-end gap-2">
-                        <select
-                            [(ngModel)]="activityMonth"
-                            (ngModelChange)="loadActivityChart()"
-                            class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                        >
-                            @for (m of monthOptions; track m.value) {
-                                <option [value]="m.value">{{ m.label }}</option>
-                            }
-                        </select>
-                        <select
-                            [(ngModel)]="activityYear"
-                            (ngModelChange)="loadActivityChart()"
-                            class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                        >
-                            @for (y of yearOptions; track y.value) {
-                                <option [value]="y.value">{{ y.label }}</option>
-                            }
-                        </select>
+                <mat-tab label="Activité">
+                    <div class="analytics-body">
+                        <div class="chart-toolbar chart-toolbar-end">
+                            <div class="chart-controls">
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:9.5rem;">
+                                    <mat-label>Mois</mat-label>
+                                    <mat-select [(ngModel)]="activityMonth" (ngModelChange)="loadActivityChart()">
+                                        @for (m of monthOptions; track m.value) {
+                                            <mat-option [value]="m.value">{{ m.label }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:7.5rem;">
+                                    <mat-label>Année</mat-label>
+                                    <mat-select [(ngModel)]="activityYear" (ngModelChange)="loadActivityChart()">
+                                        @for (y of yearOptions; track y.value) {
+                                            <mat-option [value]="y.value">{{ y.label }}</mat-option>
+                                        }
+                                    </mat-select>
+                                </mat-form-field>
+                            </div>
+                        </div>
+                        <div class="chart-box"><canvas #activityCanvas></canvas></div>
                     </div>
-                    <div class="relative h-72"><canvas #activityCanvas></canvas></div>
-                </div>
+                </mat-tab>
 
                 <!-- TAB 5: UTILISATEURS TABLE -->
-                <div [class.hidden]="tab() !== 'utilisateurs'" class="space-y-4">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-500">
-                            @for (m of metrics; track m.key) {
-                                @if (m.hint) {
-                                    <span class="inline-flex items-center gap-1">
-                                        <span class="font-semibold" [class]="m.color">{{ m.label }}</span>:
-                                        <span>{{ m.hint }}</span>
-                                    </span>
+                <mat-tab label="Utilisateurs">
+                    <div class="analytics-body">
+                        <div class="chart-toolbar">
+                            <div class="legend-list">
+                                @for (m of metrics; track m.key) {
+                                    @if (m.hint) {
+                                        <span>
+                                            <strong [class]="metricColorClass(m.key)">{{ m.label }}</strong>: {{ m.hint }}
+                                        </span>
+                                    }
                                 }
-                            }
+                            </div>
+                            <div class="chart-controls">
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:10.5rem;">
+                                    <mat-label>Début</mat-label>
+                                    <input matInput type="date" [(ngModel)]="dateStart" (ngModelChange)="loadActivityTable()" />
+                                </mat-form-field>
+                                <mat-form-field appearance="outline" class="mat-form-compact" style="width:10.5rem;">
+                                    <mat-label>Fin</mat-label>
+                                    <input matInput type="date" [(ngModel)]="dateEnd" (ngModelChange)="loadActivityTable()" />
+                                </mat-form-field>
+                            </div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <input
-                                type="date"
-                                [(ngModel)]="dateStart"
-                                (ngModelChange)="loadActivityTable()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            />
-                            <input
-                                type="date"
-                                [(ngModel)]="dateEnd"
-                                (ngModelChange)="loadActivityTable()"
-                                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-                            />
-                        </div>
-                    </div>
 
-                    <div class="overflow-x-auto rounded-lg border border-zinc-200 dark:border-zinc-700">
-                        <table class="min-w-full divide-y divide-zinc-200 text-xs dark:divide-zinc-700">
-                            <thead class="bg-zinc-50 dark:bg-zinc-900/70">
-                                <tr>
-                                    <th class="px-3 py-2 text-left font-semibold">Date</th>
-                                    @for (agent of tableAgents(); track agent) {
-                                        <th [attr.colspan]="metrics.length" class="border-l border-zinc-200 px-3 py-2 text-center font-semibold dark:border-zinc-700">
-                                            {{ agent }}
-                                        </th>
-                                    }
-                                </tr>
-                                <tr class="border-t border-zinc-200 dark:border-zinc-700">
-                                    <th class="px-3 py-1.5"></th>
-                                    @for (agent of tableAgents(); track agent) {
-                                        @for (m of metrics; track m.key; let mi = $index) {
-                                            <th
-                                                class="px-2 py-1.5 text-center text-[10px] font-semibold"
-                                                [class]="(mi === 0 ? 'border-l border-zinc-200 dark:border-zinc-700 ' : '') + m.color"
-                                            >
-                                                {{ m.label }}
-                                            </th>
-                                        }
-                                    }
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                                @for (row of tableRows(); track row.date) {
-                                    <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-700/40">
-                                        <td class="whitespace-nowrap px-3 py-2 font-medium">{{ row.day }} {{ row.month }}</td>
-                                        @for (cell of row.cells; track $index) {
-                                            <td
-                                                class="px-2 py-2 text-center tabular-nums"
-                                                [class]="($index % metrics.length === 0 ? 'border-l border-zinc-200 dark:border-zinc-700 font-semibold ' : '') + (cell === 0 ? 'text-zinc-300 dark:text-zinc-600' : '')"
-                                            >
-                                                {{ cell }}
-                                            </td>
+                        <mat-card appearance="outlined" class="mat-table-shell">
+                            <table class="activity-table">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        @for (agent of tableAgents(); track agent) {
+                                            <th [attr.colspan]="metrics.length" class="activity-th-group">{{ agent }}</th>
                                         }
                                     </tr>
-                                }
-                            </tbody>
-                        </table>
+                                    <tr>
+                                        <th></th>
+                                        @for (agent of tableAgents(); track agent) {
+                                            @for (m of metrics; track m.key; let mi = $index) {
+                                                <th [class]="(mi === 0 ? 'activity-th-group ' : '') + metricColorClass(m.key)">
+                                                    {{ m.label }}
+                                                </th>
+                                            }
+                                        }
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @for (row of tableRows(); track row.date) {
+                                        <tr>
+                                            <td style="font-weight:600;">{{ row.day }} {{ row.month }}</td>
+                                            @for (cell of row.cells; track $index) {
+                                                <td
+                                                    class="tabular-nums"
+                                                    [class.activity-td-group]="$index % metrics.length === 0"
+                                                    [class.activity-zero]="cell === 0"
+                                                >
+                                                    {{ cell }}
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </mat-card>
                     </div>
-                </div>
-            </div>
+                </mat-tab>
+            </mat-tab-group>
 
-            <div class="border-t border-zinc-200 bg-zinc-50 px-5 py-3 text-sm text-zinc-500 dark:border-zinc-700 dark:bg-zinc-900/60 dark:text-zinc-400">
-                {{ currentTabHint() }}
-            </div>
-        </div>
+            <mat-divider />
+            <div class="analytics-footer">{{ currentTabHint() }}</div>
+        </mat-card>
     </section>
 </div>
     `,
@@ -334,6 +509,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     readonly metrics = ACTIVITY_METRICS;
 
     readonly tab = signal<DashboardTab>('tickets');
+    readonly selectedTabIndex = signal(0);
     readonly projects = signal<ProjectSummary[]>([]);
     readonly loadingProjects = signal(false);
     readonly ticketsTotal = signal(0);
@@ -371,7 +547,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ngOnInit(): void {
         if (!isPlatformBrowser(this.platformId)) return;
         this.loadProjects();
-        setTimeout(() => this.loadTicketsChart(), 0);
+        setTimeout(() => this.loadTicketsChart(), 50);
     }
 
     ngOnDestroy(): void {
@@ -379,8 +555,26 @@ export class DashboardComponent implements OnInit, OnDestroy {
         this.charts = {};
     }
 
+    metricColorClass(key: string): string {
+        switch (key) {
+            case 'answer_mail': return 'text-metric-mail';
+            case 'mark_as_read': return 'text-metric-read';
+            case 'pending_ticket': return 'text-metric-pending';
+            case 'in_progress_ticket': return 'text-metric-progress';
+            case 'closed_ticket': return 'text-metric-closed';
+            default: return 'text-metric-total';
+        }
+    }
+
     currentTabHint(): string {
         return this.tabList.find((t) => t.key === this.tab())?.hint || '';
+    }
+
+    selectTabByIndex(idx: number): void {
+        const item = this.tabList[idx];
+        if (!item) return;
+        this.selectedTabIndex.set(idx);
+        this.selectTab(item.key);
     }
 
     selectTab(key: DashboardTab): void {
@@ -391,14 +585,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
             if (key === 'repartition') this.loadDonutChart();
             if (key === 'activite') this.loadActivityChart();
             if (key === 'utilisateurs') this.loadActivityTable();
-        }, 0);
+        }, 60);
     }
 
     private chartColors() {
         const dark = this.theme.isDark();
         return {
-            text: dark ? '#a1a1aa' : '#52525b',
-            grid: dark ? 'rgba(161,161,170,0.15)' : 'rgba(82,82,91,0.10)',
+            text: dark ? '#9aa2b1' : '#4a5260',
+            grid: dark ? 'rgba(154,162,177,0.14)' : 'rgba(74,82,96,0.1)',
         };
     }
 

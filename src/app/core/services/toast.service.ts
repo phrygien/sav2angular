@@ -1,25 +1,31 @@
-import { Injectable, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
 
 export type ToastVariant = 'info' | 'success' | 'warning' | 'danger';
 
-export interface ToastItem {
-    id: number;
-    message: string;
-    variant: ToastVariant;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ToastService {
-    private nextId = 1;
-    readonly toasts = signal<ToastItem[]>([]);
+    private readonly snackBar = inject(MatSnackBar);
+    private readonly platformId = inject(PLATFORM_ID);
 
     show(message: string, variant: ToastVariant = 'info', duration = 3500): void {
-        const id = this.nextId++;
-        this.toasts.update((list) => [...list, { id, message, variant }]);
-        setTimeout(() => this.dismiss(id), duration);
-    }
+        if (!isPlatformBrowser(this.platformId)) return;
 
-    dismiss(id: number): void {
-        this.toasts.update((list) => list.filter((t) => t.id !== id));
+        const panelClass =
+            variant === 'success'
+                ? ['snack-success']
+                : variant === 'danger'
+                  ? ['snack-danger']
+                  : variant === 'warning'
+                    ? ['snack-warning']
+                    : [];
+
+        this.snackBar.open(message, 'Fermer', {
+            duration,
+            horizontalPosition: 'end',
+            verticalPosition: 'bottom',
+            panelClass,
+        });
     }
 }

@@ -1,6 +1,6 @@
 # CosmIA SAV — Angular 22
 
-Customer support (SAV) management application rewritten to **Angular 22** with integrated **Express SSR** (`@angular/ssr`) and **Tailwind CSS v4**.
+Customer support (SAV) management application in **Angular 22** with integrated **Express SSR** (`@angular/ssr`) and a **pure CSS3 flat design system**.
 
 ## Features
 

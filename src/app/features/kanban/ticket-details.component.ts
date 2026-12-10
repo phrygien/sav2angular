@@ -12,6 +12,16 @@ import {
     signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatListModule } from '@angular/material/list';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, firstValueFrom } from 'rxjs';
@@ -72,480 +82,973 @@ type DetailTab = 'description' | 'chatbot' | 'conversation' | 'commentaire';
 @Component({
     selector: 'app-ticket-details',
     standalone: true,
-    imports: [FormsModule, RouterLink],
+    imports: [
+        FormsModule,
+        RouterLink,
+        MatCardModule,
+        MatButtonModule,
+        MatIconModule,
+        MatListModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        MatDividerModule,
+        MatProgressSpinnerModule,
+        MatTooltipModule,
+    ],
+    styles: [`
+        .details-wrap {
+            max-width: 90rem;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .top-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .skel-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+        .skel-title { height: 2.5rem; width: 14rem; }
+        .skel-nav { display: flex; flex-direction: column; gap: 0.5rem; }
+        .skel-nav-item { height: 2.5rem; }
+        .skel-main { height: 24rem; }
+
+        .mobile-tab-bar {
+            display: block;
+        }
+
+        .workspace-layout {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .side-tabs {
+            display: none;
+            width: 14.5rem;
+            flex-shrink: 0;
+        }
+
+        .side-tabs mat-nav-list {
+            padding-top: 0;
+        }
+
+        .side-tab-item {
+            border-radius: var(--mat-sys-corner-medium);
+            margin-bottom: 0.25rem;
+        }
+
+        .tab-panel-area {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .stack-lg {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .mat-card-block {
+            background-color: var(--mat-sys-surface-container-low);
+            overflow: hidden;
+        }
+
+        .card-head-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.85rem 1.1rem;
+        }
+
+        .card-inner-surface {
+            background-color: var(--mat-sys-surface);
+        }
+
+        .header-subject {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .header-sub {
+            margin-top: 0.2rem;
+            font-size: 0.8rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .header-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .stepper-box {
+            padding: 1rem 1.1rem;
+        }
+
+        .stepper-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.65rem;
+        }
+
+        .step-btn {
+            background: none;
+            border: none;
+            padding: 0;
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .step-bar {
+            height: 0.42rem;
+            width: 100%;
+            border-radius: 4px;
+            background-color: var(--mat-sys-surface-container-highest);
+        }
+        .step-bar.reached-amber { background-color: #f59e0b; }
+        .step-bar.reached-blue { background-color: var(--mat-sys-primary); }
+        .step-bar.reached-green { background-color: #22c55e; }
+
+        .step-label {
+            margin-top: 0.45rem;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .step-label.is-current {
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .info-grid {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .section-title {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .section-sub {
+            margin-top: 0.15rem;
+            font-size: 0.78rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .kv-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 0.65rem 1.1rem;
+        }
+
+        .kv-key {
+            font-size: 0.8rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .kv-val {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .copy-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: none;
+            border: none;
+            padding: 0;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--mat-sys-primary);
+            cursor: pointer;
+        }
+        .copy-btn:hover {
+            text-decoration: underline;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            padding: 0.7rem 1.1rem;
+            font-size: 0.875rem;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .last-msg-body {
+            padding: 1rem 1.1rem;
+        }
+
+        .last-msg-meta {
+            font-size: 0.78rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .last-msg-preview {
+            margin-top: 0.45rem;
+            font-size: 0.875rem;
+            color: var(--mat-sys-on-surface);
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .note-editor-box {
+            padding: 0.5rem;
+        }
+
+        /* Chatbot Tab */
+        .chatbot-card {
+            padding: 1.35rem;
+        }
+        .chatbot-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+        .chatbot-empty {
+            padding: 2rem 0;
+            text-align: center;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .chatbot-feed {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .chat-row {
+            display: flex;
+        }
+        .chat-row.from-user { justify-content: flex-end; }
+        .chat-row.from-bot { justify-content: flex-start; }
+
+        .chat-bubble {
+            max-width: 36rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--mat-sys-corner-large);
+            font-size: 0.875rem;
+            background-color: var(--mat-sys-surface-container-high);
+            color: var(--mat-sys-on-surface);
+        }
+        .chat-bubble.from-user {
+            background-color: var(--mat-sys-primary);
+            color: var(--mat-sys-on-primary);
+        }
+        .chat-time {
+            margin-top: 0.25rem;
+            font-size: 0.7rem;
+            opacity: 0.78;
+        }
+
+        /* Conversation Split View */
+        .conv-grid {
+            display: grid;
+            gap: 1.25rem;
+        }
+
+        .conv-pane {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: var(--mat-sys-surface);
+        }
+
+        .conv-pane-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+            background-color: var(--mat-sys-surface-container-low);
+        }
+
+        .conv-list {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .conv-list-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+            width: 100%;
+            padding: 0.8rem 1rem;
+            background: none;
+            border: none;
+            border-bottom: 1px solid var(--mat-sys-outline-variant);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 140ms ease;
+        }
+        .conv-list-item:hover {
+            background-color: var(--mat-sys-surface-container-low);
+        }
+        .conv-list-item.is-selected {
+            background-color: var(--mat-sys-primary-container);
+            color: var(--mat-sys-on-primary-container);
+        }
+
+        .conv-item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+        }
+        .conv-sender {
+            font-size: 0.82rem;
+            font-weight: 700;
+        }
+        .conv-date {
+            font-size: 0.72rem;
+            opacity: 0.78;
+            flex-shrink: 0;
+        }
+        .conv-subj {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .conv-prev {
+            font-size: 0.78rem;
+            opacity: 0.82;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .reader-empty {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .reader-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 0.75rem;
+            padding: 1rem 1.25rem;
+            background-color: var(--mat-sys-surface-container-low);
+        }
+        .reader-subject {
+            font-size: 0.98rem;
+            font-weight: 700;
+        }
+        .reader-meta {
+            margin-top: 0.25rem;
+            font-size: 0.78rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .reader-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .translated-box {
+            padding: 1rem;
+            border-radius: var(--mat-sys-corner-medium);
+            background-color: var(--mat-sys-primary-container);
+            color: var(--mat-sys-on-primary-container);
+        }
+
+        .msg-signature {
+            padding-top: 0.75rem;
+            border-top: 1px dashed var(--mat-sys-outline-variant);
+            font-size: 0.8rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .msg-quoted {
+            padding: 0.75rem;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-small);
+            font-size: 0.8rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .msg-quoted summary {
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .attachments-box {
+            padding-top: 1rem;
+            border-top: 1px solid var(--mat-sys-outline-variant);
+        }
+        .attachments-label {
+            margin-bottom: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .attachments-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        /* History Tab */
+        .history-card {
+            max-width: 56rem;
+            margin: 0 auto;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .timeline {
+            position: relative;
+            border-left: 2px solid var(--mat-sys-outline-variant);
+            padding-left: 1.5rem;
+            margin: 0;
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .timeline-item {
+            position: relative;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -1.87rem;
+            top: 0.35rem;
+            width: 0.65rem;
+            height: 0.65rem;
+            border-radius: 50%;
+            border: 2px solid var(--mat-sys-surface);
+        }
+
+        .timeline-text {
+            margin-top: 0.35rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: 0.875rem;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .col-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 7rem;
+            border: 1px dashed var(--mat-sys-outline);
+            border-radius: var(--mat-sys-corner-medium);
+            font-size: 0.85rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        /* Drawers */
+        .drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+        }
+        .drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .drawer-foot {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.9rem 1.25rem;
+        }
+
+        .group-ticket-link {
+            display: block;
+            padding: 0.85rem;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-medium);
+            background-color: var(--mat-sys-surface);
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }
+        .group-ticket-link:hover {
+            background-color: var(--mat-sys-surface-container);
+        }
+        .group-ticket-link.is-current {
+            border-color: var(--mat-sys-primary);
+            background-color: var(--mat-sys-primary-container);
+            color: var(--mat-sys-on-primary-container);
+        }
+
+        @media (min-width: 640px) {
+            .mobile-tab-bar { display: none; }
+            .workspace-layout { flex-direction: row; align-items: flex-start; }
+            .side-tabs { display: block; }
+            .skel-grid { grid-template-columns: 14.5rem 1fr; }
+        }
+
+        @media (min-width: 768px) {
+            .info-grid { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (min-width: 1024px) {
+            .conv-grid {
+                height: calc(100dvh - 13rem);
+                min-height: 38rem;
+                grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+            }
+        }
+    `],
     template: `
-<div class="mx-auto max-w-[90rem] space-y-6">
+<div class="details-wrap">
     @if (error()) {
-        <div class="rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            {{ error() }}
+        <div class="mat-alert mat-alert-danger">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ error() }}</span>
         </div>
     } @else if (!loaded()) {
-        <div class="animate-pulse space-y-4">
-            <div class="h-10 w-56 rounded-xl bg-zinc-200 dark:bg-zinc-700"></div>
-            <div class="grid gap-6 sm:grid-cols-[14rem_1fr]">
-                <div class="space-y-2">
-                    <div class="h-10 rounded-lg bg-zinc-200 dark:bg-zinc-700"></div>
-                    <div class="h-10 rounded-lg bg-zinc-200 dark:bg-zinc-700"></div>
-                    <div class="h-10 rounded-lg bg-zinc-200 dark:bg-zinc-700"></div>
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+            <div class="skeleton-block skel-title"></div>
+            <div class="skel-grid">
+                <div class="skel-nav">
+                    <div class="skeleton-block skel-nav-item"></div>
+                    <div class="skeleton-block skel-nav-item"></div>
+                    <div class="skeleton-block skel-nav-item"></div>
                 </div>
-                <div class="h-96 rounded-2xl bg-zinc-200 dark:bg-zinc-700"></div>
+                <div class="skeleton-block skel-main"></div>
             </div>
         </div>
     } @else {
-        <div class="space-y-5">
-            <!-- Barre supérieure -->
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <a routerLink="/kanban" class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-                    <i class="hgi-stroke hgi-arrow-left-01"></i>
-                    <span>Retour au Kanban</span>
-                </a>
+        <div class="top-bar">
+            <a mat-button routerLink="/kanban">
+                <mat-icon>arrow_back</mat-icon>
+                <span>Retour au Kanban</span>
+            </a>
 
-                <button
-                    type="button"
-                    (click)="openGroupDrawer()"
-                    class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 shadow-xs hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                >
-                    <i class="hgi-stroke hgi-folder-02"></i>
-                    <span>Tickets associés</span>
-                    @if (groupLoaded()) {
-                        <span class="rounded-full bg-zinc-200 px-1.5 py-0.5 text-[10px] font-bold dark:bg-zinc-700">{{ groupTickets().length }}</span>
-                    }
-                </button>
-            </div>
+            <button mat-stroked-button type="button" (click)="openGroupDrawer()">
+                <mat-icon>folder_open</mat-icon>
+                <span>Tickets associés</span>
+                @if (groupLoaded()) {
+                    <span class="mat-tag mat-tag-neutral tabular-nums" style="margin-left:0.35rem;">{{ groupTickets().length }}</span>
+                }
+            </button>
+        </div>
 
-            <!-- Mobile tab select -->
-            <div class="sm:hidden">
-                <select
-                    [ngModel]="activeTab()"
-                    (ngModelChange)="setTab($event)"
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-                >
-                    <option value="description">Ticket - {{ detail()['num_ticket'] || ticketId() }}</option>
+        <div class="mobile-tab-bar">
+            <mat-form-field appearance="outline" class="mat-form-compact" style="width:100%;">
+                <mat-label>Vue</mat-label>
+                <mat-select [ngModel]="activeTab()" (ngModelChange)="setTab($event)">
+                    <mat-option value="description">Ticket - {{ detail()['num_ticket'] || ticketId() }}</mat-option>
                     @if (detail()['conversation_chat_id']) {
-                        <option value="chatbot">Conversation chatbot</option>
+                        <mat-option value="chatbot">Conversation chatbot</mat-option>
                     }
-                    <option value="conversation">Conversation ({{ messages().length }})</option>
-                    <option value="commentaire">Historique d'actions</option>
-                </select>
-            </div>
+                    <mat-option value="conversation">Conversation ({{ messages().length }})</mat-option>
+                    <mat-option value="commentaire">Historique d'actions</mat-option>
+                </mat-select>
+            </mat-form-field>
+        </div>
 
-            <!-- Desktop Tabs + Contenu -->
-            <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-                <nav class="hidden w-56 shrink-0 flex-col gap-1 sm:flex">
-                    <button
-                        type="button"
+        <div class="workspace-layout">
+            <aside class="side-tabs">
+                <mat-nav-list>
+                    <a
+                        mat-list-item
                         (click)="setTab('description')"
-                        class="flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition"
-                        [class]="activeTab() === 'description' ? 'bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-white dark:ring-zinc-700' : 'text-zinc-600 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-900/40'"
+                        class="side-tab-item"
+                        [class.mat-nav-active]="activeTab() === 'description'"
                     >
-                        <i class="hgi-stroke hgi-file-01 text-base"></i>
-                        <span class="truncate">Ticket - {{ detail()['num_ticket'] || ticketId() }}</span>
-                    </button>
+                        <mat-icon matListItemIcon>description</mat-icon>
+                        <span matListItemTitle class="truncate">Ticket - {{ detail()['num_ticket'] || ticketId() }}</span>
+                    </a>
 
                     @if (detail()['conversation_chat_id']) {
-                        <button
-                            type="button"
+                        <a
+                            mat-list-item
                             (click)="setTab('chatbot')"
-                            class="flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition"
-                            [class]="activeTab() === 'chatbot' ? 'bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-white dark:ring-zinc-700' : 'text-zinc-600 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-900/40'"
+                            class="side-tab-item"
+                            [class.mat-nav-active]="activeTab() === 'chatbot'"
                         >
-                            <i class="hgi-stroke hgi-message-01 text-base"></i>
-                            <span>Conversation chatbot</span>
-                        </button>
+                            <mat-icon matListItemIcon>forum</mat-icon>
+                            <span matListItemTitle>Conversation chatbot</span>
+                        </a>
                     }
 
-                    <button
-                        type="button"
+                    <a
+                        mat-list-item
                         (click)="setTab('conversation')"
-                        class="flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition"
-                        [class]="activeTab() === 'conversation' ? 'bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-white dark:ring-zinc-700' : 'text-zinc-600 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-900/40'"
+                        class="side-tab-item"
+                        [class.mat-nav-active]="activeTab() === 'conversation'"
                     >
-                        <i class="hgi-stroke hgi-mail-01 text-base"></i>
-                        <span>Conversation ({{ messages().length }})</span>
-                    </button>
+                        <mat-icon matListItemIcon>mail</mat-icon>
+                        <span matListItemTitle>Conversation ({{ messages().length }})</span>
+                    </a>
 
-                    <button
-                        type="button"
+                    <a
+                        mat-list-item
                         (click)="setTab('commentaire')"
-                        class="flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-semibold transition"
-                        [class]="activeTab() === 'commentaire' ? 'bg-white text-zinc-900 shadow-xs ring-1 ring-zinc-200 dark:bg-zinc-900 dark:text-white dark:ring-zinc-700' : 'text-zinc-600 hover:bg-zinc-200/50 dark:text-zinc-400 dark:hover:bg-zinc-900/40'"
+                        class="side-tab-item"
+                        [class.mat-nav-active]="activeTab() === 'commentaire'"
                     >
-                        <i class="hgi-stroke hgi-clock-01 text-base"></i>
-                        <span>Historique d'actions</span>
-                    </button>
-                </nav>
+                        <mat-icon matListItemIcon>history</mat-icon>
+                        <span matListItemTitle>Historique d'actions</span>
+                    </a>
+                </mat-nav-list>
+            </aside>
 
-                <div class="min-w-0 flex-1">
-                    <!-- ONGLET 1 : DESCRIPTION -->
-                    <div [class.hidden]="activeTab() !== 'description'" class="space-y-5">
-                        <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                            <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                                <div class="min-w-0 flex-1">
-                                    <h1 class="truncate text-base font-semibold text-zinc-900 dark:text-white">
-                                        {{ detail()['subject_ticket'] || '(Sans objet)' }}
-                                    </h1>
-                                    <p class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                        <span>{{ detail()['project_name'] || 'Projet' }}</span>
-                                        @if (createdFormatted()) {
-                                            <span> • Créé le {{ createdFormatted() }}</span>
-                                        }
-                                    </p>
-                                </div>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    @if (detail()['need_attention']) {
-                                        <button
-                                            type="button"
-                                            (click)="showReadModal.set(true)"
-                                            class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300"
-                                        >
-                                            <i class="hgi-stroke hgi-checkmark-circle-02"></i>
-                                            <span>Marquer comme lu</span>
-                                        </button>
+            <div class="tab-panel-area">
+                <!-- ONGLET 1 : DESCRIPTION -->
+                <div [class.sr-hidden]="activeTab() !== 'description'" class="stack-lg">
+                    <mat-card appearance="outlined" class="mat-card-block">
+                        <div class="card-head-bar">
+                            <div style="flex:1; min-width:0;">
+                                <h1 class="header-subject truncate">{{ detail()['subject_ticket'] || '(Sans objet)' }}</h1>
+                                <p class="header-sub">
+                                    <span>{{ detail()['project_name'] || 'Projet' }}</span>
+                                    @if (createdFormatted()) {
+                                        <span> · Créé le {{ createdFormatted() }}</span>
                                     }
-                                    <button
-                                        type="button"
-                                        (click)="openCompose()"
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900 dark:hover:bg-zinc-200"
-                                    >
-                                        <i class="hgi-stroke hgi-mail-send-01"></i>
-                                        <span>Répondre</span>
+                                </p>
+                            </div>
+                            <div class="header-actions">
+                                @if (detail()['need_attention']) {
+                                    <button mat-tonal-button type="button" (click)="showReadModal.set(true)">
+                                        <mat-icon>mark_email_read</mat-icon>
+                                        <span>Marquer comme lu</span>
                                     </button>
-                                    <button
-                                        type="button"
-                                        (click)="updateStatus(nextStatusAction().next)"
-                                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-800 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700"
-                                    >
-                                        <span>{{ nextStatusAction().label }}</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="mx-1 mb-1 rounded-xl border border-zinc-300/70 bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
-                                <div class="grid grid-cols-3 gap-2">
-                                    @for (stKey of statusKeys; track stKey) {
-                                        <button type="button" (click)="updateStatus(stKey)" class="group cursor-pointer text-left">
-                                            <div
-                                                class="h-1.5 w-full rounded-full transition"
-                                                [class]="statusStepReached(stKey) ? (stKey === 'cloture' ? 'bg-green-500' : stKey === 'en cours' ? 'bg-blue-500' : 'bg-amber-500') : 'bg-zinc-200 dark:bg-zinc-700'"
-                                            ></div>
-                                            <div
-                                                class="mt-1.5 text-[11px] font-medium"
-                                                [class]="detail()['status'] === stKey ? 'font-semibold text-zinc-900 dark:text-white' : 'text-zinc-500 dark:text-zinc-400'"
-                                            >
-                                                {{ statuses[stKey].title }}
-                                            </div>
-                                        </button>
-                                    }
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Infos client & Références -->
-                        <div class="grid gap-5 md:grid-cols-2">
-                            <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                                <div class="px-4 py-3">
-                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">Informations client</div>
-                                </div>
-                                <div class="mx-1 mb-1 divide-y divide-zinc-200/70 overflow-hidden rounded-xl border border-zinc-300/70 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-zinc-800">
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">Nom</span>
-                                        <span class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ detail()['nom_client'] || 'Anonyme' }}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">E-mail client</span>
-                                        <span class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ detail()['original_client_mail'] || '—' }}</span>
-                                    </div>
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">Boîte de réception</span>
-                                        <span class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ detail()['reception_mail'] || '—' }}</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                                <div class="px-4 py-3">
-                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">Références & Catégorie</div>
-                                </div>
-                                <div class="mx-1 mb-1 divide-y divide-zinc-200/70 overflow-hidden rounded-xl border border-zinc-300/70 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-zinc-800">
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">N° ticket</span>
-                                        <button type="button" (click)="copyText(detail()['num_ticket'])" class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-zinc-900 hover:underline dark:text-white">
-                                            <span>{{ detail()['num_ticket'] || '—' }}</span>
-                                            <i class="hgi-stroke hgi-copy-01 text-xs text-zinc-400"></i>
-                                        </button>
-                                    </div>
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">N° commande</span>
-                                        <button type="button" (click)="copyText(detail()['num_commande'])" class="inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-zinc-900 hover:underline dark:text-white">
-                                            <span>{{ detail()['num_commande'] || '—' }}</span>
-                                            <i class="hgi-stroke hgi-copy-01 text-xs text-zinc-400"></i>
-                                        </button>
-                                    </div>
-                                    <div class="flex items-center justify-between gap-3 px-4 py-2.5">
-                                        <span class="text-xs text-zinc-500 dark:text-zinc-400">Catégorie</span>
-                                        <span class="truncate text-sm font-medium text-zinc-900 dark:text-white">{{ labelText() }}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- À faire -->
-                        @if (todos().length > 0) {
-                            <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                                <div class="px-4 py-3">
-                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">À faire</div>
-                                </div>
-                                <ul class="mx-1 mb-1 divide-y divide-zinc-200/70 overflow-hidden rounded-xl border border-zinc-300/70 bg-white dark:divide-white/10 dark:border-white/10 dark:bg-zinc-800">
-                                    @for (todo of todos(); track $index) {
-                                        <li class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-zinc-800 dark:text-zinc-200">
-                                            <i class="hgi-stroke hgi-task-01 text-amber-500"></i>
-                                            <span>{{ todo }}</span>
-                                        </li>
-                                    }
-                                </ul>
-                            </div>
-                        }
-
-                        <!-- Dernier message -->
-                        @if (messages().length > 0) {
-                            <div class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                                <div class="flex items-center justify-between px-4 py-3">
-                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">Dernier message</div>
-                                    <button type="button" (click)="setTab('conversation')" class="cursor-pointer text-xs font-medium text-blue-600 hover:underline dark:text-blue-400">
-                                        Voir la conversation
-                                    </button>
-                                </div>
-                                <div class="mx-1 mb-1 rounded-xl border border-zinc-300/70 bg-white p-4 dark:border-white/10 dark:bg-zinc-800">
-                                    <div class="text-xs text-zinc-500 dark:text-zinc-400">
-                                        {{ lastMessage()!.meta.name }} • {{ lastMessage()!.meta.date || '' }}
-                                    </div>
-                                    <p class="mt-2 line-clamp-3 text-sm text-zinc-700 dark:text-zinc-300">{{ lastMessage()!.meta.preview }}</p>
-                                </div>
-                            </div>
-                        }
-
-                        <!-- Note interne -->
-                        <div id="note-card" class="overflow-hidden rounded-2xl border border-zinc-200 bg-zinc-50 dark:border-white/10 dark:bg-zinc-900">
-                            <div class="flex items-center justify-between px-4 py-3">
-                                <div>
-                                    <div class="text-sm font-semibold text-zinc-900 dark:text-white">Note interne</div>
-                                    <div class="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">Visible uniquement par l'équipe SAV.</div>
-                                </div>
-                                <button
-                                    type="button"
-                                    (click)="saveNote()"
-                                    [disabled]="savingNote()"
-                                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
-                                >
-                                    <i class="hgi-stroke hgi-floppy-disk"></i>
-                                    <span>{{ savingNote() ? 'Enregistrement…' : 'Enregistrer la note' }}</span>
+                                }
+                                <button mat-flat-button type="button" (click)="openCompose()">
+                                    <mat-icon>send</mat-icon>
+                                    <span>Répondre</span>
+                                </button>
+                                <button mat-stroked-button type="button" (click)="updateStatus(nextStatusAction().next)">
+                                    <span>{{ nextStatusAction().label }}</span>
                                 </button>
                             </div>
-                            <div class="mx-1 mb-1 overflow-hidden rounded-xl border border-zinc-300/70 bg-white p-2 dark:border-white/10 dark:bg-zinc-800">
-                                <textarea #noteEditorEl id="jodit-note-editor"></textarea>
-                            </div>
                         </div>
-                    </div>
 
-                    <!-- ONGLET 2 : CHATBOT -->
-                    @if (activeTab() === 'chatbot') {
-                        <div class="space-y-4">
-                            <div class="rounded-2xl border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-zinc-900">
-                                <h2 class="mb-4 text-base font-semibold text-zinc-900 dark:text-white">Conversation chatbot</h2>
-                                @if (chatbotLoading()) {
-                                    <div class="py-8 text-center text-sm text-zinc-500">Chargement…</div>
-                                } @else if (chatbotMessages().length === 0) {
-                                    <div class="py-8 text-center text-sm text-zinc-500">Aucun message chatbot.</div>
-                                } @else {
-                                    <div class="space-y-3">
-                                        @for (m of chatbotMessages(); track $index) {
-                                            <div class="flex" [class]="m.sender === 'user' ? 'justify-end' : 'justify-start'">
-                                                <div
-                                                    class="max-w-xl rounded-2xl px-4 py-2.5 text-sm"
-                                                    [class]="m.sender === 'user' ? 'bg-blue-600 text-white' : 'bg-zinc-100 text-zinc-900 dark:bg-zinc-800 dark:text-zinc-100'"
-                                                >
-                                                    <div [innerHTML]="safeHtml(m.html)"></div>
-                                                    <div class="mt-1 text-[10px] opacity-70">{{ m.date || '' }}</div>
-                                                </div>
-                                            </div>
-                                        }
-                                    </div>
+                        <mat-divider />
+
+                        <div class="card-inner-surface stepper-box">
+                            <div class="stepper-grid">
+                                @for (stKey of statusKeys; track stKey) {
+                                    <button type="button" (click)="updateStatus(stKey)" class="step-btn">
+                                        <div
+                                            class="step-bar"
+                                            [class]="statusStepReached(stKey) ? (stKey === 'cloture' ? 'reached-green' : stKey === 'en cours' ? 'reached-blue' : 'reached-amber') : ''"
+                                        ></div>
+                                        <div class="step-label" [class.is-current]="detail()['status'] === stKey">
+                                            {{ statuses[stKey].title }}
+                                        </div>
+                                    </button>
                                 }
                             </div>
                         </div>
-                    }
+                    </mat-card>
 
-                    <!-- ONGLET 3 : CONVERSATION EMAIL -->
-                    @if (activeTab() === 'conversation') {
-                        <div class="grid gap-6 lg:h-[calc(100dvh-13rem)] lg:min-h-[38rem] lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-                            <div class="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
-                                <div class="flex items-center justify-between border-b border-zinc-200 px-4 py-3 dark:border-white/10">
-                                    <span class="text-sm font-semibold text-zinc-900 dark:text-white">Messages ({{ messages().length }})</span>
-                                    <button type="button" (click)="openCompose()" class="cursor-pointer text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
-                                        + Répondre
+                    <div class="info-grid">
+                        <mat-card appearance="outlined" class="mat-card-block">
+                            <div class="card-head-bar">
+                                <div class="section-title">Informations client</div>
+                            </div>
+                            <mat-divider />
+                            <div class="card-inner-surface">
+                                <div class="kv-row">
+                                    <span class="kv-key">Nom</span>
+                                    <span class="kv-val truncate">{{ detail()['nom_client'] || 'Anonyme' }}</span>
+                                </div>
+                                <mat-divider />
+                                <div class="kv-row">
+                                    <span class="kv-key">E-mail client</span>
+                                    <span class="kv-val truncate">{{ detail()['original_client_mail'] || '—' }}</span>
+                                </div>
+                                <mat-divider />
+                                <div class="kv-row">
+                                    <span class="kv-key">Boîte de réception</span>
+                                    <span class="kv-val truncate">{{ detail()['reception_mail'] || '—' }}</span>
+                                </div>
+                            </div>
+                        </mat-card>
+
+                        <mat-card appearance="outlined" class="mat-card-block">
+                            <div class="card-head-bar">
+                                <div class="section-title">Références &amp; Catégorie</div>
+                            </div>
+                            <mat-divider />
+                            <div class="card-inner-surface">
+                                <div class="kv-row">
+                                    <span class="kv-key">N° ticket</span>
+                                    <button type="button" (click)="copyText(detail()['num_ticket'])" class="copy-btn font-mono" matTooltip="Copier">
+                                        <span>{{ detail()['num_ticket'] || '—' }}</span>
+                                        <mat-icon style="font-size:1rem; width:1rem; height:1rem;">content_copy</mat-icon>
                                     </button>
                                 </div>
-                                <div class="flex-1 divide-y divide-zinc-200 overflow-y-auto dark:divide-white/10">
-                                    @for (msg of messages(); track $index) {
-                                        <button
-                                            type="button"
-                                            (click)="selectMessage($index)"
-                                            class="flex w-full cursor-pointer flex-col gap-1 px-4 py-3 text-left transition"
-                                            [class]="selectedMessageIndex() === $index ? 'bg-blue-50/70 dark:bg-blue-500/10' : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/60'"
-                                        >
-                                            <div class="flex items-center justify-between gap-2">
-                                                <span class="truncate text-xs font-semibold text-zinc-900 dark:text-white">{{ msg.meta.name }}</span>
-                                                <span class="shrink-0 text-[11px] text-zinc-400">{{ msg.meta.date || '' }}</span>
-                                            </div>
-                                            <div class="truncate text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ msg.meta.subject }}</div>
-                                            <div class="line-clamp-2 text-xs text-zinc-500 dark:text-zinc-400">{{ msg.meta.preview }}</div>
-                                        </button>
-                                    }
+                                <mat-divider />
+                                <div class="kv-row">
+                                    <span class="kv-key">N° commande</span>
+                                    <button type="button" (click)="copyText(detail()['num_commande'])" class="copy-btn font-mono" matTooltip="Copier">
+                                        <span>{{ detail()['num_commande'] || '—' }}</span>
+                                        <mat-icon style="font-size:1rem; width:1rem; height:1rem;">content_copy</mat-icon>
+                                    </button>
+                                </div>
+                                <mat-divider />
+                                <div class="kv-row">
+                                    <span class="kv-key">Catégorie</span>
+                                    <span class="kv-val truncate">{{ labelText() }}</span>
                                 </div>
                             </div>
+                        </mat-card>
+                    </div>
 
-                            <div class="flex flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white dark:border-white/10 dark:bg-zinc-900">
-                                @if (!selectedMessage()) {
-                                    <div class="flex flex-1 items-center justify-center p-8 text-sm text-zinc-500">
-                                        Sélectionnez un message pour le lire.
+                    @if (todos().length > 0) {
+                        <mat-card appearance="outlined" class="mat-card-block">
+                            <div class="card-head-bar">
+                                <div class="section-title">À faire</div>
+                            </div>
+                            <mat-divider />
+                            <div class="card-inner-surface">
+                                @for (todo of todos(); track $index; let last = $last) {
+                                    <div class="todo-item">
+                                        <mat-icon class="text-status-amber">task_alt</mat-icon>
+                                        <span>{{ todo }}</span>
                                     </div>
-                                } @else {
-                                    <div class="flex h-full flex-col">
-                                        <div class="flex flex-wrap items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4 dark:border-white/10">
-                                            <div class="min-w-0 flex-1">
-                                                <h3 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ selectedMessage()!.meta.subject }}</h3>
-                                                <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                                    De <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ selectedMessage()!.meta.name }}</span>
-                                                    → <span>{{ selectedMessage()!.meta.to }}</span>
-                                                </div>
-                                                <div class="mt-0.5 text-[11px] text-zinc-400">{{ selectedMessage()!.meta.date || '' }}</div>
-                                            </div>
-                                            <div class="flex items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    (click)="translateSelected()"
-                                                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-zinc-300 px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                                                >
-                                                    <i class="hgi-stroke hgi-translate"></i>
-                                                    <span>{{ translatedHtml() ? 'Original' : 'Traduire' }}</span>
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    (click)="openCompose()"
-                                                    class="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900"
-                                                >
-                                                    <i class="hgi-stroke hgi-mail-reply-01"></i>
-                                                    <span>Répondre</span>
-                                                </button>
-                                            </div>
-                                        </div>
+                                    @if (!last) { <mat-divider /> }
+                                }
+                            </div>
+                        </mat-card>
+                    }
 
-                                        <div class="flex-1 space-y-4 overflow-y-auto p-5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
-                                            @if (translatedHtml()) {
-                                                <div class="rounded-xl border border-blue-200 bg-blue-50/50 p-4 dark:border-blue-500/30 dark:bg-blue-500/10" [innerHTML]="safeHtml(translatedHtml())"></div>
-                                            } @else {
-                                                <div class="space-y-4">
-                                                    <div [innerHTML]="safeHtml(selectedMessage()!.presented.body)"></div>
-                                                    @if (selectedMessage()!.presented.signature) {
-                                                        <div class="border-t border-dashed border-zinc-200 pt-3 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400" [innerHTML]="safeHtml(selectedMessage()!.presented.signature!)"></div>
-                                                    }
-                                                    @if (selectedMessage()!.presented.quoted) {
-                                                        <details class="rounded-lg border border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
-                                                            <summary class="cursor-pointer font-medium">Historique cité</summary>
-                                                            <div class="mt-2" [innerHTML]="safeHtml(selectedMessage()!.presented.quoted!)"></div>
-                                                        </details>
-                                                    }
-                                                </div>
-                                            }
+                    @if (messages().length > 0) {
+                        <mat-card appearance="outlined" class="mat-card-block">
+                            <div class="card-head-bar">
+                                <div class="section-title">Dernier message</div>
+                                <button mat-button type="button" (click)="setTab('conversation')">
+                                    Voir la conversation
+                                </button>
+                            </div>
+                            <mat-divider />
+                            <div class="card-inner-surface last-msg-body">
+                                <div class="last-msg-meta">{{ lastMessage()!.meta.name }} · {{ lastMessage()!.meta.date || '' }}</div>
+                                <p class="last-msg-preview">{{ lastMessage()!.meta.preview }}</p>
+                            </div>
+                        </mat-card>
+                    }
 
-                                            @if (selectedMessage()!.attachments && selectedMessage()!.attachments!.length > 0) {
-                                                <div class="border-t border-zinc-200 pt-4 dark:border-zinc-700">
-                                                    <div class="mb-2 text-xs font-semibold text-zinc-500">Pièces jointes</div>
-                                                    <div class="flex flex-wrap gap-2">
-                                                        @for (att of selectedMessage()!.attachments!; track $index) {
-                                                            <a
-                                                                [href]="att.url || '#'"
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-                                                            >
-                                                                <i class="hgi-stroke hgi-attachment-01"></i>
-                                                                <span>{{ att.name }}</span>
-                                                                @if (att.size) {
-                                                                    <span class="text-zinc-400">({{ att.size }})</span>
-                                                                }
-                                                            </a>
-                                                        }
-                                                    </div>
-                                                </div>
-                                            }
+                    <mat-card id="note-card" appearance="outlined" class="mat-card-block">
+                        <div class="card-head-bar">
+                            <div>
+                                <div class="section-title">Note interne</div>
+                                <div class="section-sub">Visible uniquement par l'équipe SAV.</div>
+                            </div>
+                            <button mat-flat-button type="button" (click)="saveNote()" [disabled]="savingNote()">
+                                <mat-icon>save</mat-icon>
+                                <span>{{ savingNote() ? 'Enregistrement…' : 'Enregistrer la note' }}</span>
+                            </button>
+                        </div>
+                        <mat-divider />
+                        <div class="card-inner-surface note-editor-box">
+                            <textarea #noteEditorEl id="jodit-note-editor"></textarea>
+                        </div>
+                    </mat-card>
+                </div>
+
+                <!-- ONGLET 2 : CHATBOT -->
+                @if (activeTab() === 'chatbot') {
+                    <mat-card appearance="outlined" class="chatbot-card">
+                        <h2 class="chatbot-title">Conversation chatbot</h2>
+                        @if (chatbotLoading()) {
+                            <div class="chatbot-empty">Chargement…</div>
+                        } @else if (chatbotMessages().length === 0) {
+                            <div class="chatbot-empty">Aucun message chatbot.</div>
+                        } @else {
+                            <div class="chatbot-feed">
+                                @for (m of chatbotMessages(); track $index) {
+                                    <div class="chat-row" [class]="m.sender === 'user' ? 'from-user' : 'from-bot'">
+                                        <div class="chat-bubble" [class.from-user]="m.sender === 'user'">
+                                            <div [innerHTML]="safeHtml(m.html)"></div>
+                                            <div class="chat-time">{{ m.date || '' }}</div>
                                         </div>
                                     </div>
                                 }
                             </div>
-                        </div>
-                    }
+                        }
+                    </mat-card>
+                }
 
-                    <!-- ONGLET 4 : HISTORIQUE -->
-                    @if (activeTab() === 'commentaire') {
-                        <div class="mx-auto max-w-4xl space-y-6 rounded-2xl border border-zinc-200 bg-white p-6 dark:border-white/10 dark:bg-zinc-900">
-                            <div class="flex items-center justify-between gap-3">
-                                <div>
-                                    <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">Historique d'actions</h2>
-                                    <p class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">Suivez toutes les actions et mises à jour effectuées sur ce ticket.</p>
-                                </div>
-                                <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-                                    <i class="hgi-stroke hgi-clock-01"></i>
-                                    <span>{{ comments().length }}</span>
-                                </span>
+                <!-- ONGLET 3 : CONVERSATION EMAIL -->
+                @if (activeTab() === 'conversation') {
+                    <div class="conv-grid">
+                        <mat-card appearance="outlined" class="conv-pane">
+                            <div class="conv-pane-head">
+                                <span class="section-title">Messages ({{ messages().length }})</span>
+                                <button mat-button type="button" (click)="openCompose()">
+                                    <mat-icon>add</mat-icon>
+                                    <span>Répondre</span>
+                                </button>
                             </div>
+                            <mat-divider />
+                            <div class="conv-list">
+                                @for (msg of messages(); track $index) {
+                                    <button
+                                        type="button"
+                                        (click)="selectMessage($index)"
+                                        class="conv-list-item"
+                                        [class.is-selected]="selectedMessageIndex() === $index"
+                                    >
+                                        <div class="conv-item-top">
+                                            <span class="conv-sender truncate">{{ msg.meta.name }}</span>
+                                            <span class="conv-date">{{ msg.meta.date || '' }}</span>
+                                        </div>
+                                        <div class="conv-subj truncate">{{ msg.meta.subject }}</div>
+                                        <div class="conv-prev">{{ msg.meta.preview }}</div>
+                                    </button>
+                                }
+                            </div>
+                        </mat-card>
 
-                            @if (comments().length === 0) {
-                                <div class="rounded-lg border border-dashed border-zinc-300 py-12 text-center text-sm text-zinc-500 dark:border-white/10">
-                                    Aucune action n'a encore été enregistrée sur ce ticket.
-                                </div>
+                        <mat-card appearance="outlined" class="conv-pane">
+                            @if (!selectedMessage()) {
+                                <div class="reader-empty">Sélectionnez un message pour le lire.</div>
                             } @else {
-                                <ol class="relative space-y-6 border-s border-zinc-200 ps-6 dark:border-white/10">
-                                    @for (c of comments(); track $index) {
-                                        <li class="relative">
-                                            <span
-                                                class="absolute -start-[1.85rem] top-1.5 size-2.5 rounded-full ring-4 ring-white dark:ring-zinc-900"
-                                                [class]="c.type === 'action' ? 'bg-blue-500' : 'bg-zinc-400'"
-                                            ></span>
-                                            <div class="flex flex-wrap items-center gap-2">
-                                                <span
-                                                    class="rounded px-2 py-0.5 text-[11px] font-semibold"
-                                                    [class]="c.type === 'action' ? 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300' : 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300'"
-                                                >
-                                                    {{ c.type === 'action' ? 'Action' : c.type === 'etat' ? 'État' : c.type }}
-                                                </span>
-                                                <span class="text-xs text-zinc-500 dark:text-zinc-400" [title]="c.ago || ''">{{ c.date || '' }}</span>
-                                            </div>
-                                            <p class="mt-1 whitespace-pre-wrap break-words text-sm text-zinc-800 dark:text-zinc-200">{{ c.text }}</p>
-                                        </li>
+                                <div class="reader-head">
+                                    <div style="flex:1; min-width:0;">
+                                        <h3 class="reader-subject">{{ selectedMessage()!.meta.subject }}</h3>
+                                        <div class="reader-meta">
+                                            De <strong style="color: var(--mat-sys-on-surface)">{{ selectedMessage()!.meta.name }}</strong>
+                                            → {{ selectedMessage()!.meta.to }}
+                                        </div>
+                                        <div class="reader-meta">{{ selectedMessage()!.meta.date || '' }}</div>
+                                    </div>
+                                    <div class="header-actions">
+                                        <button mat-stroked-button type="button" (click)="translateSelected()">
+                                            <mat-icon>translate</mat-icon>
+                                            <span>{{ translatedHtml() ? 'Original' : 'Traduire' }}</span>
+                                        </button>
+                                        <button mat-flat-button type="button" (click)="openCompose()">
+                                            <mat-icon>reply</mat-icon>
+                                            <span>Répondre</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <mat-divider />
+
+                                <div class="reader-body">
+                                    @if (translatedHtml()) {
+                                        <div class="translated-box" [innerHTML]="safeHtml(translatedHtml())"></div>
+                                    } @else {
+                                        <div [innerHTML]="safeHtml(selectedMessage()!.presented.body)"></div>
+                                        @if (selectedMessage()!.presented.signature) {
+                                            <div class="msg-signature" [innerHTML]="safeHtml(selectedMessage()!.presented.signature!)"></div>
+                                        }
+                                        @if (selectedMessage()!.presented.quoted) {
+                                            <details class="msg-quoted">
+                                                <summary>Historique cité</summary>
+                                                <div style="margin-top:0.5rem;" [innerHTML]="safeHtml(selectedMessage()!.presented.quoted!)"></div>
+                                            </details>
+                                        }
                                     }
-                                </ol>
+
+                                    @if (selectedMessage()!.attachments && selectedMessage()!.attachments!.length > 0) {
+                                        <div class="attachments-box">
+                                            <div class="attachments-label">Pièces jointes</div>
+                                            <div class="attachments-list">
+                                                @for (att of selectedMessage()!.attachments!; track $index) {
+                                                    <a mat-stroked-button [href]="att.url || '#'" target="_blank" rel="noopener noreferrer">
+                                                        <mat-icon>attach_file</mat-icon>
+                                                        <span>{{ att.name }}</span>
+                                                        @if (att.size) {
+                                                            <span style="opacity:0.7;">({{ att.size }})</span>
+                                                        }
+                                                    </a>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
                             }
+                        </mat-card>
+                    </div>
+                }
+
+                <!-- ONGLET 4 : HISTORIQUE -->
+                @if (activeTab() === 'commentaire') {
+                    <mat-card appearance="outlined" class="history-card">
+                        <div class="top-bar">
+                            <div>
+                                <h2 class="section-title">Historique d'actions</h2>
+                                <p class="section-sub">Suivez toutes les actions et mises à jour effectuées sur ce ticket.</p>
+                            </div>
+                            <span class="mat-tag mat-tag-blue tabular-nums">
+                                <mat-icon style="font-size:0.95rem; width:0.95rem; height:0.95rem;">schedule</mat-icon>
+                                <span>{{ comments().length }}</span>
+                            </span>
                         </div>
-                    }
-                </div>
+
+                        @if (comments().length === 0) {
+                            <div class="col-empty">Aucune action n'a encore été enregistrée sur ce ticket.</div>
+                        } @else {
+                            <ol class="timeline">
+                                @for (c of comments(); track $index) {
+                                    <li class="timeline-item">
+                                        <span class="timeline-dot" [class]="c.type === 'action' ? 'bg-blue-500' : 'bg-zinc-400'"></span>
+                                        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem;">
+                                            <span class="mat-tag" [class]="c.type === 'action' ? 'mat-tag-blue' : 'mat-tag-neutral'">
+                                                {{ c.type === 'action' ? 'Action' : c.type === 'etat' ? 'État' : c.type }}
+                                            </span>
+                                            <span class="kv-key" [title]="c.ago || ''">{{ c.date || '' }}</span>
+                                        </div>
+                                        <p class="timeline-text">{{ c.text }}</p>
+                                    </li>
+                                }
+                            </ol>
+                        }
+                    </mat-card>
+                }
             </div>
         </div>
     }
 
     <!-- Modal Marquer comme lu -->
     @if (showReadModal()) {
-        <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="showReadModal.set(false)">
-            <div (click)="$event.stopPropagation()" class="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-700 dark:bg-zinc-900">
-                <h3 class="text-base font-semibold text-zinc-900 dark:text-white">Marquer les messages comme lus ?</h3>
-                <p class="mt-2 text-sm text-zinc-500 dark:text-zinc-400">L'indicateur d'attention sera retiré pour ce ticket.</p>
-                <div class="mt-5 flex justify-end gap-2">
-                    <button type="button" (click)="showReadModal.set(false)" class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
-                        Annuler
-                    </button>
-                    <button type="button" (click)="confirmIgnoreClientResponse()" class="cursor-pointer rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-900">
-                        Confirmer
-                    </button>
+        <div class="mat-overlay-backdrop" (click)="showReadModal.set(false)">
+            <div class="mat-overlay-dialog" (click)="$event.stopPropagation()">
+                <h3 class="section-title" style="font-size:1.15rem;">Marquer les messages comme lus ?</h3>
+                <p class="page-subtitle">L'indicateur d'attention sera retiré pour ce ticket.</p>
+                <div style="margin-top:1.5rem; display:flex; justify-content:flex-end; gap:0.5rem;">
+                    <button mat-button type="button" (click)="showReadModal.set(false)">Annuler</button>
+                    <button mat-flat-button type="button" (click)="confirmIgnoreClientResponse()">Confirmer</button>
                 </div>
             </div>
         </div>
@@ -553,81 +1056,52 @@ type DetailTab = 'description' | 'chatbot' | 'conversation' | 'commentaire';
 
     <!-- Drawer Compose -->
     @if (composeOpen()) {
-        <div class="fixed inset-0 z-40 flex justify-end">
-            <div class="fixed inset-0 bg-black/40" (click)="closeCompose()"></div>
-            <div class="relative z-10 flex h-full w-full max-w-2xl flex-col border-l border-zinc-200 bg-zinc-50 shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
-                <div class="flex items-center justify-between border-b border-zinc-200 bg-white px-5 py-3.5 dark:border-white/10 dark:bg-zinc-800">
+        <div class="mat-drawer-root">
+            <div class="mat-drawer-backdrop" (click)="closeCompose()"></div>
+            <div class="mat-drawer-sheet mat-drawer-lg">
+                <div class="drawer-head">
                     <div>
-                        <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Répondre à l'e-mail</h3>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">Ticket {{ detail()['num_ticket'] || ticketId() }}</p>
+                        <h3 class="section-title">Répondre à l'e-mail</h3>
+                        <p class="section-sub">Ticket {{ detail()['num_ticket'] || ticketId() }}</p>
                     </div>
-                    <button type="button" (click)="closeCompose()" class="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-700">
-                        <i class="hgi-stroke hgi-cancel-01"></i>
+                    <button mat-icon-button type="button" (click)="closeCompose()" aria-label="Fermer">
+                        <mat-icon>close</mat-icon>
                     </button>
                 </div>
+                <mat-divider />
 
-                <div class="flex-1 space-y-4 overflow-y-auto p-5">
-                    <div>
-                        <label class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Destinataire</label>
-                        <input
-                            type="email"
-                            [(ngModel)]="compose.destinataire"
-                            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-                        />
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Objet</label>
-                        <input
-                            type="text"
-                            [(ngModel)]="compose.subject"
-                            class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-                        />
-                    </div>
-                    <div>
-                        <label class="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Message</label>
-                        <textarea
-                            rows="10"
-                            [(ngModel)]="compose.replyText"
-                            placeholder="Rédigez votre réponse..."
-                            class="w-full rounded-xl border border-zinc-300 bg-white p-3 text-sm text-zinc-900 focus:outline-none dark:border-zinc-700 dark:bg-zinc-800 dark:text-white"
-                        ></textarea>
-                    </div>
+                <div class="drawer-body">
+                    <mat-form-field appearance="outline" style="width:100%;">
+                        <mat-label>Destinataire</mat-label>
+                        <input matInput type="email" [(ngModel)]="compose.destinataire" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" style="width:100%;">
+                        <mat-label>Objet</mat-label>
+                        <input matInput type="text" [(ngModel)]="compose.subject" />
+                    </mat-form-field>
+
+                    <mat-form-field appearance="outline" style="width:100%;">
+                        <mat-label>Message</mat-label>
+                        <textarea matInput rows="10" [(ngModel)]="compose.replyText" placeholder="Rédigez votre réponse..."></textarea>
+                    </mat-form-field>
                 </div>
 
-                <div class="flex items-center gap-2 border-t border-zinc-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-zinc-800">
-                    <button
-                        type="button"
-                        (click)="correctDraft()"
-                        [disabled]="aiWorking()"
-                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                        <i class="hgi-stroke hgi-sparkles"></i>
+                <mat-divider />
+                <div class="drawer-foot">
+                    <button mat-stroked-button type="button" (click)="correctDraft()" [disabled]="aiWorking()">
+                        <mat-icon>auto_fix_high</mat-icon>
                         <span>Suggestion</span>
                     </button>
-                    <button
-                        type="button"
-                        (click)="translateDraft()"
-                        [disabled]="aiWorking()"
-                        class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-zinc-300 px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                        <i class="hgi-stroke hgi-translate"></i>
+                    <button mat-stroked-button type="button" (click)="translateDraft()" [disabled]="aiWorking()">
+                        <mat-icon>translate</mat-icon>
                         <span>Traduire</span>
                     </button>
-                    <div class="flex-1"></div>
-                    <button
-                        type="button"
-                        (click)="closeCompose()"
-                        class="cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                    >
-                        Annuler
-                    </button>
-                    <button
-                        type="button"
-                        (click)="sendReply()"
-                        [disabled]="sendingReply()"
-                        class="cursor-pointer rounded-lg bg-zinc-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
-                    >
-                        {{ sendingReply() ? 'Envoi…' : 'Envoyer' }}
+                    <div style="flex:1"></div>
+                    <button mat-button type="button" (click)="closeCompose()">Annuler</button>
+                    <button mat-flat-button type="button" (click)="sendReply()" [disabled]="sendingReply()">
+                        <mat-icon>send</mat-icon>
+                        <span>{{ sendingReply() ? 'Envoi…' : 'Envoyer' }}</span>
                     </button>
                 </div>
             </div>
@@ -636,47 +1110,45 @@ type DetailTab = 'description' | 'chatbot' | 'conversation' | 'commentaire';
 
     <!-- Drawer Tickets associés -->
     @if (groupOpen()) {
-        <div class="fixed inset-0 z-40 flex justify-end">
-            <div class="fixed inset-0 bg-black/40" (click)="groupOpen.set(false)"></div>
-            <div class="relative z-10 flex h-full w-full max-w-lg flex-col border-l border-zinc-200 bg-white shadow-2xl dark:border-zinc-700 dark:bg-zinc-900">
-                <div class="flex items-center justify-between border-b border-zinc-200 px-5 py-4 dark:border-zinc-700">
+        <div class="mat-drawer-root">
+            <div class="mat-drawer-backdrop" (click)="groupOpen.set(false)"></div>
+            <div class="mat-drawer-sheet mat-drawer-md">
+                <div class="drawer-head">
                     <div>
-                        <h3 class="text-sm font-bold text-zinc-900 dark:text-white">Tickets associés</h3>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">Demandes liées à ce client ou cette commande</p>
+                        <h3 class="section-title">Tickets associés</h3>
+                        <p class="section-sub">Demandes liées à ce client ou cette commande</p>
                     </div>
-                    <button type="button" (click)="groupOpen.set(false)" class="cursor-pointer rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                        <i class="hgi-stroke hgi-cancel-01"></i>
+                    <button mat-icon-button type="button" (click)="groupOpen.set(false)" aria-label="Fermer">
+                        <mat-icon>close</mat-icon>
                     </button>
                 </div>
+                <mat-divider />
 
-                <div class="flex-1 space-y-2 overflow-y-auto p-4">
+                <div class="drawer-body">
                     @if (!groupLoaded()) {
-                        <div class="py-8 text-center text-sm text-zinc-500">Chargement du groupe…</div>
+                        <div class="chatbot-empty">Chargement du groupe…</div>
                     } @else {
                         @for (gt of groupTickets(); track gt.id) {
                             <a
                                 [routerLink]="['/kanban/details', gt.id]"
                                 (click)="groupOpen.set(false)"
-                                class="block rounded-xl border p-3 transition"
-                                [class]="gt.id.toString() === ticketId() ? 'border-blue-400 bg-blue-50/50 dark:border-blue-500/50 dark:bg-blue-500/10' : 'border-zinc-200 hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800'"
+                                class="group-ticket-link"
+                                [class.is-current]="gt.id.toString() === ticketId()"
                             >
-                                <div class="flex items-center justify-between gap-2 text-xs">
-                                    <span class="font-mono font-semibold text-zinc-800 dark:text-zinc-200">{{ gt.num_ticket }}</span>
-                                    <span class="rounded bg-zinc-200 px-2 py-0.5 text-[10px] font-semibold dark:bg-zinc-700">{{ gt.status }}</span>
+                                <div style="display:flex; align-items:center; justify-content:space-between; gap:0.5rem;">
+                                    <span class="font-mono" style="font-size:0.8rem; font-weight:700;">{{ gt.num_ticket }}</span>
+                                    <span class="mat-tag mat-tag-neutral">{{ gt.status }}</span>
                                 </div>
-                                <div class="mt-1 truncate text-sm font-medium text-zinc-900 dark:text-white">{{ gt.subject_ticket }}</div>
-                                <div class="mt-1 text-[11px] text-zinc-500">{{ gt.created_at || '' }}</div>
+                                <div class="truncate" style="margin-top:0.35rem; font-size:0.875rem; font-weight:600;">{{ gt.subject_ticket }}</div>
+                                <div style="margin-top:0.25rem; font-size:0.75rem; opacity:0.75;">{{ gt.created_at || '' }}</div>
                             </a>
                         }
                     }
                 </div>
 
-                <div class="border-t border-zinc-200 p-4 dark:border-zinc-700">
-                    <button
-                        type="button"
-                        (click)="closeAllGroup()"
-                        class="w-full cursor-pointer rounded-lg bg-red-600 py-2 text-xs font-semibold text-white hover:bg-red-700"
-                    >
+                <mat-divider />
+                <div class="drawer-foot">
+                    <button mat-flat-button type="button" (click)="closeAllGroup()" style="width:100%; background-color:var(--mat-sys-error); color:var(--mat-sys-on-error);">
                         Clôturer tout le groupe
                     </button>
                 </div>

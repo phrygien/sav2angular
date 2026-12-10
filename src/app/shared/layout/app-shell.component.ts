@@ -1,297 +1,423 @@
-import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatIconModule } from '@angular/material/icon';
+import { MatListModule } from '@angular/material/list';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatSidenavModule } from '@angular/material/sidenav';
+import { MatToolbarModule } from '@angular/material/toolbar';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { initialsFor } from '../../core/constants';
 import { AuthService } from '../../core/services/auth.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { ToastService, type ToastVariant } from '../../core/services/toast.service';
 
 @Component({
     selector: 'app-shell',
     standalone: true,
-    imports: [RouterOutlet, RouterLink, RouterLinkActive],
+    imports: [
+        RouterOutlet,
+        RouterLink,
+        RouterLinkActive,
+        MatToolbarModule,
+        MatSidenavModule,
+        MatListModule,
+        MatButtonModule,
+        MatIconModule,
+        MatMenuModule,
+        MatButtonToggleModule,
+        MatDividerModule,
+    ],
+    styles: [`
+        .shell-container {
+            min-height: 100vh;
+            background-color: var(--mat-sys-surface);
+            color: var(--mat-sys-on-surface);
+        }
+
+        .mobile-sidenav {
+            width: 18rem;
+            background-color: var(--mat-sys-surface-container-low);
+        }
+
+        .sidenav-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 1rem;
+        }
+
+        .sidenav-section-label {
+            padding: 0.75rem 1rem 0.25rem;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .app-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            height: 3.75rem;
+            padding: 0 1rem;
+            gap: 0.5rem;
+            background-color: var(--mat-sys-surface-container);
+            color: var(--mat-sys-on-surface);
+            border-bottom: 1px solid var(--mat-sys-outline-variant);
+        }
+
+        .brand-link {
+            display: none;
+            align-items: center;
+            margin-right: 0.35rem;
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .brand-accent {
+            color: var(--mat-sys-tertiary);
+        }
+
+        .toolbar-divider {
+            display: none;
+            height: 1.35rem;
+            margin: 0 0.25rem;
+        }
+
+        .toolbar-divider-sm {
+            display: none;
+            height: 1.35rem;
+            margin: 0 0.25rem;
+        }
+
+        .toolbar-divider-always {
+            height: 1.35rem;
+            margin: 0 0.25rem;
+        }
+
+        .desktop-nav {
+            display: none;
+            align-items: center;
+            gap: 0.2rem;
+            overflow-x: auto;
+        }
+
+        .desktop-nav a {
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-size: 0.84rem;
+        }
+
+        .toolbar-spacer {
+            flex: 1;
+        }
+
+        .access-trigger {
+            display: none;
+            white-space: nowrap;
+        }
+
+        .theme-toggle-group {
+            display: none;
+            height: 2.1rem;
+        }
+
+        .theme-toggle-group .mat-button-toggle-button {
+            padding: 0 0.55rem;
+        }
+
+        .theme-toggle-group mat-icon {
+            font-size: 1.1rem;
+            width: 1.1rem;
+            height: 1.1rem;
+        }
+
+        .user-trigger {
+            padding: 0 0.5rem;
+            white-space: nowrap;
+        }
+
+        .user-trigger-inner {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .avatar-circle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.75rem;
+            height: 1.75rem;
+            border-radius: 50%;
+            background-color: var(--mat-sys-primary-container);
+            color: var(--mat-sys-on-primary-container);
+            font-size: 0.75rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .avatar-circle-lg {
+            width: 2.15rem;
+            height: 2.15rem;
+            font-size: 0.85rem;
+        }
+
+        .user-name-label {
+            display: none;
+            max-width: 8.5rem;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        .menu-user-head {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem 1rem;
+            min-width: 14rem;
+        }
+
+        .menu-user-name {
+            font-size: 0.875rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .menu-user-email {
+            font-size: 0.75rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .main-content {
+            padding: 1rem;
+            min-height: calc(100vh - 3.75rem);
+        }
+
+        @media (min-width: 640px) {
+            .access-trigger {
+                display: inline-flex;
+            }
+            .toolbar-divider-sm {
+                display: block;
+            }
+            .theme-toggle-group {
+                display: inline-flex;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .app-toolbar {
+                padding: 0 1.5rem;
+            }
+            .mobile-menu-trigger {
+                display: none !important;
+            }
+            .brand-link {
+                display: inline-flex;
+            }
+            .toolbar-divider {
+                display: block;
+            }
+            .desktop-nav {
+                display: flex;
+            }
+            .user-name-label {
+                display: inline;
+            }
+            .main-content {
+                padding: 1.5rem;
+            }
+        }
+    `],
     template: `
-<div class="min-h-screen bg-zinc-100 text-zinc-900 antialiased dark:bg-zinc-800 dark:text-zinc-100">
-    <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-zinc-200 bg-zinc-50/90 px-4 backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/90 lg:px-6">
-        <button
-            type="button"
-            (click)="mobileMenu.set(true)"
-            class="inline-flex size-8 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-200/70 dark:text-zinc-300 dark:hover:bg-zinc-800 lg:hidden"
-            aria-label="Menu"
-        >
-            <i class="hgi-stroke hgi-menu-01 text-lg"></i>
-        </button>
-
-        <a routerLink="/kanban" aria-label="CosmIA" class="mr-2 hidden items-center text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white lg:inline-flex">
-            <span class="text-amber-500">Cosm</span><span>IA</span>
-        </a>
-
-        <div class="mx-1 hidden h-5 w-px bg-zinc-200 dark:bg-zinc-700 lg:block"></div>
-
-        <nav class="hidden items-center gap-1 lg:flex">
+<mat-sidenav-container class="shell-container">
+    <mat-sidenav #mobileDrawer mode="over" class="mobile-sidenav">
+        <div class="sidenav-head">
+            <a routerLink="/kanban" (click)="mobileDrawer.close()" style="font-size:1.2rem; font-weight:800;">
+                <span class="brand-accent">Cosm</span><span>IA</span>
+            </a>
+            <button mat-icon-button type="button" (click)="mobileDrawer.close()" aria-label="Fermer le menu">
+                <mat-icon>close</mat-icon>
+            </button>
+        </div>
+        <mat-divider />
+        <mat-nav-list>
             @if (auth.isSuperAdmin()) {
-                <a
-                    routerLink="/dashboard"
-                    routerLinkActive="bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-white"
-                    class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white"
-                >
-                    Dashboard
+                <a mat-list-item routerLink="/dashboard" routerLinkActive="mat-nav-active" (click)="mobileDrawer.close()">
+                    <mat-icon matListItemIcon>dashboard</mat-icon>
+                    <span matListItemTitle>Dashboard</span>
                 </a>
             }
             @for (link of navLinks; track link.href) {
-                <a
-                    [routerLink]="link.href"
-                    routerLinkActive="bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-white"
-                    class="rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/50 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800/70 dark:hover:text-white"
-                >
-                    {{ link.label }}
+                <a mat-list-item [routerLink]="link.href" routerLinkActive="mat-nav-active" (click)="mobileDrawer.close()">
+                    <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+                    <span matListItemTitle>{{ link.label }}</span>
                 </a>
             }
-        </nav>
-
-        <div class="flex-1"></div>
-
-        @if (auth.isSuperAdmin()) {
-            <div class="relative hidden sm:block" #accessContainer>
-                <button
-                    type="button"
-                    (click)="toggleAccessMenu($event)"
-                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-200/50 hover:text-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-                >
-                    <span>Accès & Sécurité</span>
-                    <i class="hgi-stroke hgi-arrow-down-01 text-xs"></i>
-                </button>
-                @if (accessOpen()) {
-                    <div class="absolute right-0 mt-1.5 w-52 rounded-xl border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
-                        <a
-                            routerLink="/users"
-                            (click)="accessOpen.set(false)"
-                            class="block rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                            Utilisateurs
-                        </a>
-                        <a
-                            routerLink="/users/create"
-                            (click)="accessOpen.set(false)"
-                            class="block rounded-lg px-3 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                        >
-                            Ajouter un utilisateur
-                        </a>
-                    </div>
-                }
-            </div>
-            <div class="mx-1 hidden h-5 w-px bg-zinc-200 dark:bg-zinc-700 sm:block"></div>
-        }
-
-        <div class="hidden items-center rounded-lg bg-zinc-200/70 p-0.5 dark:bg-zinc-800 sm:flex">
-            <button
-                type="button"
-                (click)="theme.setMode('light')"
-                title="Clair"
-                [class]="theme.mode() === 'light' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'"
-                class="cursor-pointer rounded-md px-2 py-1 text-xs transition"
-            >
-                <i class="hgi-stroke hgi-sun-01"></i>
-            </button>
-            <button
-                type="button"
-                (click)="theme.setMode('dark')"
-                title="Sombre"
-                [class]="theme.mode() === 'dark' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'"
-                class="cursor-pointer rounded-md px-2 py-1 text-xs transition"
-            >
-                <i class="hgi-stroke hgi-moon-02"></i>
-            </button>
-            <button
-                type="button"
-                (click)="theme.setMode('system')"
-                title="Système"
-                [class]="theme.mode() === 'system' ? 'bg-white text-zinc-900 shadow-xs dark:bg-zinc-700 dark:text-white' : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400'"
-                class="cursor-pointer rounded-md px-2 py-1 text-xs transition"
-            >
-                <i class="hgi-stroke hgi-computer"></i>
-            </button>
-        </div>
-
-        <div class="mx-1 h-5 w-px bg-zinc-200 dark:bg-zinc-700"></div>
-
-        <div class="relative">
-            <button
-                type="button"
-                (click)="toggleUserMenu($event)"
-                class="inline-flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs font-medium text-zinc-700 transition hover:bg-zinc-200/60 dark:text-zinc-200 dark:hover:bg-zinc-800"
-            >
-                <span class="inline-flex size-7 items-center justify-center rounded-md bg-zinc-200 text-xs font-bold text-zinc-800 dark:bg-zinc-700 dark:text-white">
-                    {{ userInitials() }}
-                </span>
-                <span class="hidden max-w-32 truncate lg:inline">{{ auth.userName() }}</span>
-                <i class="hgi-stroke hgi-arrow-down-01 text-xs text-zinc-400"></i>
-            </button>
-
-            @if (userOpen()) {
-                <div class="absolute right-0 mt-1.5 w-60 rounded-xl border border-zinc-200 bg-white p-1.5 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
-                    <div class="flex items-center gap-3 px-2 py-2">
-                        <span class="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-zinc-200 text-xs font-bold text-zinc-800 dark:bg-zinc-700 dark:text-white">
-                            {{ userInitials() }}
-                        </span>
-                        <div class="min-w-0">
-                            <div class="truncate text-sm font-semibold text-zinc-900 dark:text-white">{{ auth.userName() }}</div>
-                            <div class="truncate text-xs text-zinc-500 dark:text-zinc-400">{{ auth.userEmail() }}</div>
-                        </div>
-                    </div>
-                    <div class="my-1 border-t border-zinc-200 dark:border-zinc-700"></div>
-                    <a
-                        routerLink="/settings/profile"
-                        (click)="userOpen.set(false)"
-                        class="block rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                    >
-                        Paramètres
-                    </a>
-                    <button
-                        type="button"
-                        (click)="logout()"
-                        class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
-                    >
-                        <i class="hgi-stroke hgi-logout-02"></i>
-                        <span>Se déconnecter</span>
-                    </button>
-                </div>
+            @if (auth.isSuperAdmin()) {
+                <mat-divider />
+                <div class="sidenav-section-label">Accès &amp; Sécurité</div>
+                <a mat-list-item routerLink="/users" routerLinkActive="mat-nav-active" (click)="mobileDrawer.close()">
+                    <mat-icon matListItemIcon>group</mat-icon>
+                    <span matListItemTitle>Utilisateurs</span>
+                </a>
+                <a mat-list-item routerLink="/users/create" routerLinkActive="mat-nav-active" (click)="mobileDrawer.close()">
+                    <mat-icon matListItemIcon>person_add</mat-icon>
+                    <span matListItemTitle>Ajouter un utilisateur</span>
+                </a>
             }
-        </div>
-    </header>
+        </mat-nav-list>
+    </mat-sidenav>
 
-    @if (mobileMenu()) {
-        <div class="fixed inset-0 z-40 flex lg:hidden">
-            <div class="fixed inset-0 bg-black/50" (click)="mobileMenu.set(false)"></div>
-            <aside class="relative z-10 flex w-72 max-w-[85vw] flex-col border-r border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-900">
-                <div class="mb-4 flex items-center justify-between">
-                    <a routerLink="/kanban" (click)="mobileMenu.set(false)" class="inline-flex items-center text-lg font-extrabold tracking-tight text-zinc-900 dark:text-white">
-                        <span class="text-amber-500">Cosm</span><span>IA</span>
-                    </a>
-                    <button type="button" (click)="mobileMenu.set(false)" class="rounded-lg p-1 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-zinc-800">
-                        <i class="hgi-stroke hgi-cancel-01"></i>
-                    </button>
-                </div>
-                <nav class="flex-1 space-y-1">
-                    @if (auth.isSuperAdmin()) {
-                        <a
-                            routerLink="/dashboard"
-                            (click)="mobileMenu.set(false)"
-                            class="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                        >
-                            Dashboard
-                        </a>
-                    }
-                    @for (link of navLinks; track link.href) {
-                        <a
-                            [routerLink]="link.href"
-                            (click)="mobileMenu.set(false)"
-                            class="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                        >
-                            {{ link.label }}
-                        </a>
-                    }
-                    @if (auth.isSuperAdmin()) {
-                        <div class="pt-3 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">Accès & Sécurité</div>
-                        <a
-                            routerLink="/users"
-                            (click)="mobileMenu.set(false)"
-                            class="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                        >
-                            Utilisateurs
-                        </a>
-                        <a
-                            routerLink="/users/create"
-                            (click)="mobileMenu.set(false)"
-                            class="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-200/70 dark:text-zinc-200 dark:hover:bg-zinc-800"
-                        >
-                            Ajouter un utilisateur
-                        </a>
-                    }
-                </nav>
-            </aside>
-        </div>
-    }
-
-    <main class="p-4 lg:p-6">
-        <router-outlet />
-    </main>
-
-    <!-- Toast Notifications -->
-    <div class="pointer-events-none fixed bottom-4 right-4 z-50 flex max-w-sm flex-col gap-2">
-        @for (t of toast.toasts(); track t.id) {
-            <div
-                class="pointer-events-auto flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-xs font-medium shadow-lg backdrop-blur"
-                [class]="toastClasses(t.variant)"
+    <mat-sidenav-content>
+        <mat-toolbar class="app-toolbar">
+            <button
+                mat-icon-button
+                type="button"
+                class="mobile-menu-trigger"
+                (click)="mobileDrawer.toggle()"
+                aria-label="Ouvrir le menu"
             >
-                <span>{{ t.message }}</span>
-                <button type="button" (click)="toast.dismiss(t.id)" class="opacity-70 hover:opacity-100">
-                    <i class="hgi-stroke hgi-cancel-01"></i>
+                <mat-icon>menu</mat-icon>
+            </button>
+
+            <a routerLink="/kanban" aria-label="CosmIA" class="brand-link">
+                <span class="brand-accent">Cosm</span><span>IA</span>
+            </a>
+
+            <mat-divider vertical class="toolbar-divider" />
+
+            <nav class="desktop-nav">
+                @if (auth.isSuperAdmin()) {
+                    <a
+                        mat-button
+                        routerLink="/dashboard"
+                        routerLinkActive="mat-nav-active"
+                    >
+                        Dashboard
+                    </a>
+                }
+                @for (link of navLinks; track link.href) {
+                    <a
+                        mat-button
+                        [routerLink]="link.href"
+                        routerLinkActive="mat-nav-active"
+                    >
+                        {{ link.label }}
+                    </a>
+                }
+            </nav>
+
+            <div class="toolbar-spacer"></div>
+
+            @if (auth.isSuperAdmin()) {
+                <button
+                    mat-button
+                    type="button"
+                    [matMenuTriggerFor]="accessMenu"
+                    class="access-trigger"
+                >
+                    <span>Accès &amp; Sécurité</span>
+                    <mat-icon iconPositionEnd>expand_more</mat-icon>
                 </button>
-            </div>
-        }
-    </div>
-</div>
+                <mat-menu #accessMenu="matMenu">
+                    <a mat-menu-item routerLink="/users">
+                        <mat-icon>group</mat-icon>
+                        <span>Utilisateurs</span>
+                    </a>
+                    <a mat-menu-item routerLink="/users/create">
+                        <mat-icon>person_add</mat-icon>
+                        <span>Ajouter un utilisateur</span>
+                    </a>
+                </mat-menu>
+                <mat-divider vertical class="toolbar-divider-sm" />
+            }
+
+            <mat-button-toggle-group
+                [value]="theme.mode()"
+                (change)="theme.setMode($event.value)"
+                [hideSingleSelectionIndicator]="true"
+                aria-label="Thème de l'interface"
+                class="theme-toggle-group"
+            >
+                <mat-button-toggle value="light" title="Clair" aria-label="Thème clair">
+                    <mat-icon>light_mode</mat-icon>
+                </mat-button-toggle>
+                <mat-button-toggle value="dark" title="Sombre" aria-label="Thème sombre">
+                    <mat-icon>dark_mode</mat-icon>
+                </mat-button-toggle>
+                <mat-button-toggle value="system" title="Système" aria-label="Thème système">
+                    <mat-icon>desktop_windows</mat-icon>
+                </mat-button-toggle>
+            </mat-button-toggle-group>
+
+            <mat-divider vertical class="toolbar-divider-always" />
+
+            <button
+                mat-button
+                type="button"
+                [matMenuTriggerFor]="userMenu"
+                class="user-trigger"
+            >
+                <span class="user-trigger-inner">
+                    <span class="avatar-circle">{{ userInitials() }}</span>
+                    <span class="user-name-label">{{ auth.userName() }}</span>
+                    <mat-icon>expand_more</mat-icon>
+                </span>
+            </button>
+
+            <mat-menu #userMenu="matMenu" xPosition="before">
+                <div class="menu-user-head" (click)="$event.stopPropagation()">
+                    <span class="avatar-circle avatar-circle-lg">{{ userInitials() }}</span>
+                    <div style="min-width:0;">
+                        <div class="menu-user-name truncate">{{ auth.userName() }}</div>
+                        <div class="menu-user-email truncate">{{ auth.userEmail() }}</div>
+                    </div>
+                </div>
+                <mat-divider />
+                <a mat-menu-item routerLink="/settings/profile">
+                    <mat-icon>settings</mat-icon>
+                    <span>Paramètres</span>
+                </a>
+                <button mat-menu-item type="button" (click)="logout()">
+                    <mat-icon style="color: var(--mat-sys-error);">logout</mat-icon>
+                    <span style="color: var(--mat-sys-error);">Se déconnecter</span>
+                </button>
+            </mat-menu>
+        </mat-toolbar>
+
+        <main class="main-content">
+            <router-outlet />
+        </main>
+    </mat-sidenav-content>
+</mat-sidenav-container>
     `,
 })
 export class AppShellComponent {
     readonly auth = inject(AuthService);
     readonly theme = inject(ThemeService);
-    readonly toast = inject(ToastService);
     private readonly router = inject(Router);
-    private readonly el = inject(ElementRef<HTMLElement>);
-
-    readonly mobileMenu = signal(false);
-    readonly accessOpen = signal(false);
-    readonly userOpen = signal(false);
 
     readonly userInitials = computed(() => initialsFor(this.auth.userName()));
 
     readonly navLinks = [
-        { label: 'Toutes les demandes', href: '/kanban' },
-        { label: 'Retour & Retractations', href: '/kanban-retour-retractation' },
-        { label: "Changement d'adresse", href: '/kanban-changement-adresse' },
-        { label: 'Invertion de colis', href: '/kanban-invertion-colis' },
-        { label: 'Tickets redondants', href: '/tiket-redondant' },
+        { label: 'Toutes les demandes', href: '/kanban', icon: 'view_kanban' },
+        { label: 'Retour & Retractations', href: '/kanban-retour-retractation', icon: 'assignment_return' },
+        { label: "Changement d'adresse", href: '/kanban-changement-adresse', icon: 'location_on' },
+        { label: 'Invertion de colis', href: '/kanban-invertion-colis', icon: 'inventory_2' },
+        { label: 'Tickets redondants', href: '/tiket-redondant', icon: 'content_copy' },
     ];
 
-    @HostListener('document:click', ['$event'])
-    onDocClick(event: Event): void {
-        if (!this.el.nativeElement.contains(event.target as Node)) {
-            this.accessOpen.set(false);
-            this.userOpen.set(false);
-        } else {
-            this.accessOpen.set(false);
-            this.userOpen.set(false);
-        }
-    }
-
-    toggleAccessMenu(event: Event): void {
-        event.stopPropagation();
-        this.userOpen.set(false);
-        this.accessOpen.update((v) => !v);
-    }
-
-    toggleUserMenu(event: Event): void {
-        event.stopPropagation();
-        this.accessOpen.set(false);
-        this.userOpen.update((v) => !v);
-    }
-
-    toastClasses(variant: ToastVariant): string {
-        switch (variant) {
-            case 'success':
-                return 'border-green-300 bg-green-50/95 text-green-900 dark:border-green-500/40 dark:bg-green-950/90 dark:text-green-200';
-            case 'danger':
-                return 'border-red-300 bg-red-50/95 text-red-900 dark:border-red-500/40 dark:bg-red-950/90 dark:text-red-200';
-            case 'warning':
-                return 'border-amber-300 bg-amber-50/95 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/90 dark:text-amber-200';
-            default:
-                return 'border-zinc-300 bg-white/95 text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-100';
-        }
-    }
-
     async logout(): Promise<void> {
-        this.userOpen.set(false);
         await this.auth.logout();
         await this.router.navigateByUrl('/auth-login');
     }

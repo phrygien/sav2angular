@@ -32,12 +32,12 @@ export const LABEL_OPTIONS: Array<{ id: string; name: string }> = Object.entries
 }));
 
 export const ACTIVITY_METRICS = [
-    { key: 'total_action', label: 'Total', hint: null, color: 'text-zinc-600 dark:text-zinc-300' },
-    { key: 'answer_mail', label: 'Mail', hint: 'Envoyer un mail au client', color: 'text-sky-600 dark:text-sky-400' },
-    { key: 'mark_as_read', label: 'Marq.', hint: 'Marquer comme lu un mail', color: 'text-violet-600 dark:text-violet-400' },
-    { key: 'pending_ticket', label: 'Atte.', hint: 'Remettre en attente un ticket', color: 'text-amber-600 dark:text-amber-400' },
-    { key: 'in_progress_ticket', label: 'Prog.', hint: 'Mettre en cours un ticket', color: 'text-blue-600 dark:text-blue-400' },
-    { key: 'closed_ticket', label: 'Clot.', hint: 'Clôturer un ticket', color: 'text-emerald-600 dark:text-emerald-400' },
+    { key: 'total_action', label: 'Total', hint: null, color: 'text-metric-total' },
+    { key: 'answer_mail', label: 'Mail', hint: 'Envoyer un mail au client', color: 'text-metric-mail' },
+    { key: 'mark_as_read', label: 'Marq.', hint: 'Marquer comme lu un mail', color: 'text-metric-read' },
+    { key: 'pending_ticket', label: 'Atte.', hint: 'Remettre en attente un ticket', color: 'text-metric-pending' },
+    { key: 'in_progress_ticket', label: 'Prog.', hint: 'Mettre en cours un ticket', color: 'text-metric-progress' },
+    { key: 'closed_ticket', label: 'Clot.', hint: 'Clôturer un ticket', color: 'text-metric-closed' },
 ] as const;
 
 export const MONTH_OPTIONS: Array<{ value: string; label: string }> = [

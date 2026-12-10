@@ -1,7 +1,19 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Component, HostListener, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCardModule } from '@angular/material/card';
+import { MatRippleModule } from '@angular/material/core';
+import { MatDividerModule } from '@angular/material/divider';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription, firstValueFrom } from 'rxjs';
 import { LABEL_OPTIONS, STATUSES, STATUS_KEYS, initialsFor } from '../../core/constants';
@@ -62,350 +74,779 @@ interface DistributionCounts {
 @Component({
     selector: 'app-kanban-board',
     standalone: true,
-    imports: [FormsModule],
+    imports: [
+        FormsModule,
+        MatCardModule,
+        MatButtonModule,
+        MatIconModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        MatButtonToggleModule,
+        MatMenuModule,
+        MatProgressSpinnerModule,
+        MatDividerModule,
+        MatTooltipModule,
+        MatRippleModule,
+    ],
+    styles: [`
+        .kanban-wrap {
+            max-width: 112rem;
+            margin: 0 auto;
+        }
+
+        .top-controls-grid {
+            display: grid;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .mat-section-card {
+            background-color: var(--mat-sys-surface-container-low);
+            border-radius: var(--mat-sys-corner-medium);
+            overflow: hidden;
+        }
+
+        .section-card-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.65rem;
+            padding: 0.5rem 0.9rem;
+        }
+
+        .panel-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--mat-sys-primary);
+        }
+
+        .dist-summary-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 0.78rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .dist-stat-strong {
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .dist-stat-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .dist-actions {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .dist-grid-body {
+            padding: 0.65rem;
+            background-color: var(--mat-sys-surface);
+        }
+
+        .dist-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr));
+            gap: 0.5rem;
+        }
+
+        .dist-agent-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-small);
+            background-color: var(--mat-sys-surface-container-lowest);
+            color: var(--mat-sys-on-surface);
+            text-align: left;
+            cursor: pointer;
+            transition: background-color 140ms ease, border-color 140ms ease;
+        }
+        .dist-agent-btn:hover {
+            background-color: var(--mat-sys-surface-container);
+            border-color: var(--mat-sys-outline);
+        }
+        .dist-agent-btn.is-selected {
+            border-color: var(--mat-sys-primary);
+            background-color: var(--mat-sys-primary-container);
+            color: var(--mat-sys-on-primary-container);
+        }
+
+        .dist-unassigned-card {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 0.6rem;
+            border: 1px dashed var(--mat-sys-outline);
+            border-radius: var(--mat-sys-corner-small);
+            background-color: var(--mat-sys-surface-container-low);
+        }
+
+        .agent-avatar {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.65rem;
+            height: 1.65rem;
+            border-radius: 50%;
+            background-color: var(--mat-sys-secondary-container);
+            color: var(--mat-sys-on-secondary-container);
+            font-size: 0.7rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .dist-agent-name {
+            flex: 1;
+            min-width: 0;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .dist-unassigned-label {
+            flex: 1;
+            min-width: 0;
+            font-size: 0.8rem;
+            font-style: italic;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .dist-mini-counts {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .dist-mini-num {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+
+        .dist-agent-total {
+            padding-left: 0.5rem;
+            border-left: 1px solid var(--mat-sys-outline-variant);
+            font-size: 0.875rem;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .mine-card {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            align-self: flex-start;
+            padding: 0.45rem;
+            border-radius: var(--mat-sys-corner-medium);
+            background-color: var(--mat-sys-surface-container-low);
+        }
+
+        .filters-card {
+            margin-bottom: 0.75rem;
+            background-color: var(--mat-sys-surface-container-low);
+        }
+
+        .filters-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            padding: 0.7rem 0.9rem;
+            background-color: var(--mat-sys-surface);
+        }
+
+        .filters-left {
+            display: flex;
+            flex-wrap: wrap;
+            flex: 1;
+            min-width: 0;
+            gap: 0.65rem;
+        }
+
+        .category-field {
+            width: 12rem;
+            flex-shrink: 0;
+        }
+
+        .search-field {
+            flex: 1;
+            min-width: 13rem;
+        }
+
+        .project-toggle-group {
+            overflow-x: auto;
+            max-width: 100%;
+            height: 40px;
+        }
+
+        .status-strip {
+            display: flex;
+            align-items: center;
+            height: 1.5rem;
+            margin-bottom: 0.45rem;
+            font-size: 0.8rem;
+        }
+
+        .status-msg {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .status-msg mat-icon {
+            font-size: 1.05rem;
+            width: 1.05rem;
+            height: 1.05rem;
+        }
+
+        .kanban-scroll {
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+
+        .kanban-columns {
+            display: flex;
+            gap: 1.15rem;
+            height: calc(100dvh - 17rem);
+            min-height: 24rem;
+            width: max-content;
+        }
+
+        .kanban-col {
+            display: flex;
+            flex-direction: column;
+            width: 20.5rem;
+            height: 100%;
+            flex-shrink: 0;
+            padding: 0.6rem;
+            border-radius: var(--mat-sys-corner-large);
+            background-color: var(--mat-sys-surface-container-low);
+            border: 1px solid var(--mat-sys-outline-variant);
+            transition: border-color 140ms ease, background-color 140ms ease;
+        }
+        .kanban-col.is-over {
+            border-color: var(--mat-sys-primary);
+            background-color: var(--mat-sys-primary-container);
+        }
+
+        .col-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.25rem 0.4rem 0.6rem;
+        }
+
+        .col-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .col-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .col-count {
+            padding: 0.15rem 0.55rem;
+            border-radius: var(--mat-sys-corner-small);
+            background-color: var(--mat-sys-surface-container-high);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .col-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+            padding-right: 2px;
+        }
+
+        .skeleton-card {
+            padding: 0.85rem;
+            background-color: var(--mat-sys-surface);
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-medium);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .skel-line { height: 0.75rem; background-color: var(--mat-sys-surface-container-high); border-radius: 4px; }
+        .skel-w-30 { width: 35%; }
+        .skel-w-75 { width: 75%; height: 1rem; }
+        .skel-w-50 { width: 50%; }
+
+        .col-empty {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 7rem;
+            border: 1px dashed var(--mat-sys-outline);
+            border-radius: var(--mat-sys-corner-medium);
+            font-size: 0.84rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .ticket-card {
+            padding: 0.75rem 0.85rem;
+            border-radius: var(--mat-sys-corner-medium);
+            background-color: var(--mat-sys-surface);
+            cursor: pointer;
+            transition: border-color 140ms ease, transform 120ms ease;
+        }
+        .ticket-card:hover {
+            border-color: var(--mat-sys-primary);
+        }
+
+        .ticket-meta-top {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.74rem;
+            color: var(--mat-sys-on-surface-variant);
+            margin-bottom: 0.45rem;
+            padding-bottom: 0.4rem;
+            border-bottom: 1px solid var(--mat-sys-outline-variant);
+        }
+
+        .ticket-num {
+            font-weight: 700;
+            color: var(--mat-sys-primary);
+        }
+
+        .ticket-label-text {
+            margin-left: auto;
+            max-width: 8rem;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .ticket-body {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.5rem;
+        }
+
+        .ticket-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .ticket-subject {
+            font-size: 0.875rem;
+            font-weight: 600;
+            line-height: 1.35;
+            color: var(--mat-sys-on-surface);
+        }
+
+        .ticket-client {
+            margin-top: 0.2rem;
+            font-size: 0.78rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .ticket-bottom-meta {
+            margin-top: 0.45rem;
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.74rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+
+        .ticket-order {
+            font-weight: 700;
+            color: var(--mat-sys-on-surface);
+            flex-shrink: 0;
+        }
+
+        .ticket-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.15rem;
+            flex-shrink: 0;
+        }
+
+        .mini-icon-btn {
+            width: 1.85rem !important;
+            height: 1.85rem !important;
+            padding: 0.25rem !important;
+        }
+
+        .mini-icon-btn mat-icon {
+            font-size: 1.05rem;
+            width: 1.05rem;
+            height: 1.05rem;
+        }
+
+        .load-more-btn {
+            width: 100%;
+        }
+
+        @media (min-width: 640px) {
+            .filters-bar {
+                flex-direction: row;
+                align-items: center;
+            }
+            .category-field {
+                width: 15rem;
+            }
+            .project-toggle-group {
+                margin-left: auto;
+                flex-shrink: 0;
+            }
+            .kanban-columns {
+                width: 100%;
+            }
+            .kanban-col {
+                width: 0;
+                flex: 1;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .top-controls-grid {
+                grid-template-columns: minmax(0, 1fr) auto;
+            }
+        }
+    `],
     template: `
-<div class="mx-auto max-w-[110rem]">
+<div class="kanban-wrap">
     <!-- En-tête : Répartition + Mes tickets -->
-    <div class="mb-3 grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
-        <!-- Panneau Répartition -->
-        <div class="flex min-w-0 flex-col rounded-xl border border-zinc-200/70 bg-zinc-50 px-[3px] pb-[3px] dark:border-zinc-700/50 dark:bg-zinc-900/60">
-            <div class="flex flex-wrap items-center gap-2 px-3 py-1.5">
-                <span class="text-[11px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">Répartition</span>
+    <div class="top-controls-grid">
+        <mat-card appearance="outlined" class="mat-section-card">
+            <div class="section-card-head">
+                <span class="panel-label">Répartition</span>
                 @if (distReady() && !distError()) {
-                    <div class="flex flex-wrap items-center gap-3 text-[11px]">
-                        <span class="text-zinc-500 dark:text-zinc-400">
-                            <span class="font-semibold tabular-nums text-zinc-800 dark:text-zinc-100">{{ distGrandTotal() }}</span> au total
+                    <div class="dist-summary-row tabular-nums">
+                        <span>
+                            <span class="dist-stat-strong">{{ distGrandTotal() }}</span> au total
                         </span>
-                        <span class="inline-flex items-center gap-1">
-                            <span class="size-1.5 rounded-full bg-amber-500"></span>
-                            <span class="font-semibold tabular-nums text-amber-600 dark:text-amber-400">{{ distTotals().en_attente }}</span>
-                            <span class="text-zinc-500 dark:text-zinc-400">En attente</span>
+                        <span class="dist-stat-item">
+                            <span class="dot-indicator dot-sm bg-amber-500"></span>
+                            <span class="dist-stat-strong text-status-amber">{{ distTotals().en_attente }}</span>
+                            <span>En attente</span>
                         </span>
-                        <span class="inline-flex items-center gap-1">
-                            <span class="size-1.5 rounded-full bg-blue-500"></span>
-                            <span class="font-semibold tabular-nums text-blue-600 dark:text-blue-400">{{ distTotals().en_cours }}</span>
-                            <span class="text-zinc-500 dark:text-zinc-400">En cours</span>
+                        <span class="dist-stat-item">
+                            <span class="dot-indicator dot-sm bg-blue-500"></span>
+                            <span class="dist-stat-strong text-status-blue">{{ distTotals().en_cours }}</span>
+                            <span>En cours</span>
                         </span>
-                        <span class="inline-flex items-center gap-1">
-                            <span class="size-1.5 rounded-full bg-green-500"></span>
-                            <span class="font-semibold tabular-nums text-green-600 dark:text-green-400">{{ distTotals().cloture }}</span>
-                            <span class="text-zinc-500 dark:text-zinc-400">Clôturé</span>
+                        <span class="dist-stat-item">
+                            <span class="dot-indicator dot-sm bg-green-500"></span>
+                            <span class="dist-stat-strong text-status-green">{{ distTotals().cloture }}</span>
+                            <span>Clôturé</span>
                         </span>
                     </div>
                 }
-                <div class="ms-auto flex items-center gap-1">
+                <div class="dist-actions">
                     @if (userFilterId() !== null) {
-                        <button
-                            type="button"
-                            (click)="filterByUser(null)"
-                            class="inline-flex cursor-pointer items-center gap-1 rounded-md bg-zinc-200 px-2 py-0.5 text-[11px] font-medium text-zinc-800 hover:bg-zinc-300 dark:bg-zinc-700 dark:text-zinc-100"
-                        >
-                            <i class="hgi-stroke hgi-cancel-01 text-[10px]"></i>
-                            Retirer le filtre
+                        <button mat-button type="button" (click)="filterByUser(null)">
+                            <mat-icon>close</mat-icon>
+                            <span>Retirer le filtre</span>
                         </button>
                     }
-                    <button
-                        type="button"
-                        (click)="loadDistribution()"
-                        class="cursor-pointer rounded-md p-1 text-zinc-500 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                        title="Actualiser"
-                    >
-                        <i class="hgi-stroke hgi-refresh text-xs" [class.animate-spin]="distLoading()"></i>
+                    <button mat-icon-button type="button" (click)="loadDistribution()" matTooltip="Actualiser" aria-label="Actualiser la répartition">
+                        <mat-icon [class.is-spinning]="distLoading()">refresh</mat-icon>
                     </button>
-                    <button
-                        type="button"
-                        (click)="distOpen.set(!distOpen())"
-                        class="cursor-pointer rounded-md p-1 text-zinc-500 hover:bg-zinc-200/60 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                        title="Replier / Déplier"
-                    >
-                        <i class="hgi-stroke text-xs" [class]="distOpen() ? 'hgi-arrow-up-01' : 'hgi-arrow-down-01'"></i>
+                    <button mat-icon-button type="button" (click)="distOpen.set(!distOpen())" matTooltip="Replier / Déplier" aria-label="Replier ou déplier la répartition">
+                        <mat-icon>{{ distOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
                     </button>
                 </div>
             </div>
 
             @if (distOpen()) {
-                <div class="rounded-lg border border-zinc-200 bg-white p-1.5 dark:border-zinc-700/60 dark:bg-zinc-800/60">
-                    <div class="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-1.5">
+                <mat-divider />
+                <div class="dist-grid-body">
+                    <div class="dist-grid">
                         @for (row of distRows(); track row.user_id) {
                             <button
                                 type="button"
+                                matRipple
                                 (click)="filterByUser(userFilterId() === row.user_id ? null : row.user_id)"
-                                class="flex w-full cursor-pointer items-center gap-2 rounded-md border px-2 py-1.5 text-left transition"
-                                [class]="userFilterId() === row.user_id ? 'border-purple-400 bg-purple-50 ring-2 ring-purple-400/30 dark:border-purple-500 dark:bg-purple-500/10' : 'border-zinc-200 bg-white hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-900/40 dark:hover:border-zinc-500'"
+                                class="dist-agent-btn"
+                                [class.is-selected]="userFilterId() === row.user_id"
                             >
-                                <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-800 dark:bg-zinc-700 dark:text-white">
-                                    {{ initials(row.name) }}
+                                <span class="agent-avatar">{{ initials(row.name) }}</span>
+                                <span class="dist-agent-name truncate">{{ row.name }}</span>
+                                <span class="dist-mini-counts tabular-nums">
+                                    <span class="dist-mini-num text-status-amber"><span class="dot-indicator dot-sm bg-amber-500"></span>{{ row.en_attente }}</span>
+                                    <span class="dist-mini-num text-status-blue"><span class="dot-indicator dot-sm bg-blue-500"></span>{{ row.en_cours }}</span>
+                                    <span class="dist-mini-num text-status-green"><span class="dot-indicator dot-sm bg-green-500"></span>{{ row.cloture }}</span>
                                 </span>
-                                <span class="min-w-0 flex-1 truncate text-xs font-medium text-zinc-900 dark:text-white">{{ row.name }}</span>
-                                <span class="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
-                                    <span class="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400"><span class="size-1.5 rounded-full bg-amber-500"></span><span>{{ row.en_attente }}</span></span>
-                                    <span class="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400"><span class="size-1.5 rounded-full bg-blue-500"></span><span>{{ row.en_cours }}</span></span>
-                                    <span class="inline-flex items-center gap-0.5 text-green-600 dark:text-green-400"><span class="size-1.5 rounded-full bg-green-500"></span><span>{{ row.cloture }}</span></span>
-                                </span>
-                                <span class="shrink-0 border-l border-zinc-200 pl-2 text-sm font-bold tabular-nums text-zinc-900 dark:border-zinc-700 dark:text-white">{{ row.total }}</span>
+                                <span class="dist-agent-total tabular-nums">{{ row.total }}</span>
                             </button>
                         }
-                        <div class="flex items-center gap-2 rounded-md border border-dashed border-zinc-300 bg-zinc-50/60 px-2 py-1.5 dark:border-zinc-600 dark:bg-zinc-900/20">
-                            <span class="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-500 dark:bg-zinc-700 dark:text-zinc-300">
-                                <i class="hgi-stroke hgi-user-remove-01 text-xs"></i>
+                        <div class="dist-unassigned-card">
+                            <span class="agent-avatar">
+                                <mat-icon style="font-size:1rem; width:1rem; height:1rem;">person_off</mat-icon>
                             </span>
-                            <span class="min-w-0 flex-1 truncate text-xs italic text-zinc-500 dark:text-zinc-400">Non assignés</span>
-                            <span class="flex shrink-0 items-center gap-2 text-[11px] tabular-nums">
-                                <span class="inline-flex items-center gap-0.5 text-amber-600 dark:text-amber-400"><span class="size-1.5 rounded-full bg-amber-500"></span><span>{{ distUnassigned().en_attente }}</span></span>
-                                <span class="inline-flex items-center gap-0.5 text-blue-600 dark:text-blue-400"><span class="size-1.5 rounded-full bg-blue-500"></span><span>{{ distUnassigned().en_cours }}</span></span>
-                                <span class="inline-flex items-center gap-0.5 text-green-600 dark:text-green-400"><span class="size-1.5 rounded-full bg-green-500"></span><span>{{ distUnassigned().cloture }}</span></span>
+                            <span class="dist-unassigned-label truncate">Non assignés</span>
+                            <span class="dist-mini-counts tabular-nums">
+                                <span class="dist-mini-num text-status-amber"><span class="dot-indicator dot-sm bg-amber-500"></span>{{ distUnassigned().en_attente }}</span>
+                                <span class="dist-mini-num text-status-blue"><span class="dot-indicator dot-sm bg-blue-500"></span>{{ distUnassigned().en_cours }}</span>
+                                <span class="dist-mini-num text-status-green"><span class="dot-indicator dot-sm bg-green-500"></span>{{ distUnassigned().cloture }}</span>
                             </span>
-                            <span class="shrink-0 border-l border-zinc-200 pl-2 text-sm font-bold tabular-nums text-zinc-900 dark:border-zinc-700 dark:text-white">{{ distUnassigned().total ?? 0 }}</span>
+                            <span class="dist-agent-total tabular-nums">{{ distUnassigned().total ?? 0 }}</span>
                         </div>
                     </div>
                 </div>
             }
-        </div>
+        </mat-card>
 
-        <!-- Mes tickets -->
-        <div class="flex items-center justify-end gap-2 self-start rounded-xl border border-zinc-200/70 bg-zinc-50 px-3 py-2 dark:border-zinc-700/50 dark:bg-zinc-900/60">
-            <button
-                type="button"
-                (click)="toggleMine()"
-                [disabled]="!ready()"
-                class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50"
-                [class]="mine() ? 'border-zinc-900 bg-zinc-900 text-white dark:border-white dark:bg-white dark:text-zinc-900' : 'border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700'"
-            >
-                <i class="hgi-stroke hgi-user"></i>
-                <span>Mes tickets</span>
-            </button>
-        </div>
+        <mat-card appearance="outlined" class="mine-card">
+            @if (mine()) {
+                <button mat-flat-button type="button" (click)="toggleMine()" [disabled]="!ready()">
+                    <mat-icon>person</mat-icon>
+                    <span>Mes tickets</span>
+                </button>
+            } @else {
+                <button mat-stroked-button type="button" (click)="toggleMine()" [disabled]="!ready()">
+                    <mat-icon>person</mat-icon>
+                    <span>Mes tickets</span>
+                </button>
+            }
+        </mat-card>
     </div>
 
     <!-- Panneau Filtres -->
-    <div class="mb-3 flex min-w-0 flex-col rounded-xl border border-zinc-200/70 bg-zinc-50 px-[3px] pb-[3px] dark:border-zinc-700/50 dark:bg-zinc-900/60">
-        <div class="flex items-center px-3 py-1.5">
-            <span class="text-[11px] font-semibold uppercase tracking-wide text-purple-600 dark:text-purple-400">Filtres</span>
+    <mat-card appearance="outlined" class="filters-card">
+        <div class="section-card-head">
+            <span class="panel-label">Filtres</span>
         </div>
-        <div class="flex flex-1 flex-col gap-2 rounded-lg border border-zinc-300/70 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-800 sm:flex-row sm:items-center sm:gap-3">
-            <div class="flex w-full min-w-0 gap-2 sm:flex-1">
-                <select
-                    [(ngModel)]="labelId"
-                    (ngModelChange)="loadAll()"
-                    [disabled]="lockedLabel() !== null"
-                    class="w-44 shrink-0 rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-800 focus:outline-none disabled:opacity-60 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-100 sm:w-64"
-                >
-                    <option value="">Toutes catégories</option>
-                    @for (lbl of labelOptions; track lbl.id) {
-                        <option [value]="lbl.id">{{ lbl.name }}</option>
-                    }
-                </select>
+        <mat-divider />
+        <div class="filters-bar">
+            <div class="filters-left">
+                <mat-form-field appearance="outline" class="mat-form-compact category-field">
+                    <mat-label>Catégorie</mat-label>
+                    <mat-select
+                        [(ngModel)]="labelId"
+                        (ngModelChange)="loadAll()"
+                        [disabled]="lockedLabel() !== null"
+                    >
+                        <mat-option value="">Toutes catégories</mat-option>
+                        @for (lbl of labelOptions; track lbl.id) {
+                            <mat-option [value]="lbl.id">{{ lbl.name }}</mat-option>
+                        }
+                    </mat-select>
+                </mat-form-field>
 
-                <div class="relative min-w-0 flex-1 sm:min-w-56">
-                    <i class="hgi-stroke hgi-search-01 pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400"></i>
+                <mat-form-field appearance="outline" class="mat-form-compact search-field">
+                    <mat-label>Rechercher</mat-label>
+                    <mat-icon matPrefix>search</mat-icon>
                     <input
+                        matInput
                         type="text"
                         [(ngModel)]="search"
                         (ngModelChange)="onSearchInput()"
-                        placeholder="Rechercher..."
-                        class="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-xs text-zinc-900 placeholder-zinc-400 focus:border-zinc-500 focus:outline-none dark:border-zinc-600 dark:bg-zinc-900 dark:text-white"
+                        placeholder="Ticket, client, commande..."
                     />
-                </div>
+                    @if (search) {
+                        <button mat-icon-button matSuffix type="button" (click)="search = ''; loadAll()" aria-label="Effacer la recherche">
+                            <mat-icon>close</mat-icon>
+                        </button>
+                    }
+                </mat-form-field>
             </div>
 
             @if (ready() && (auth.isSuperAdmin() || projects().length > 1)) {
-                <div class="flex w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-zinc-100 p-0.5 dark:bg-zinc-700/60 sm:ml-auto sm:w-auto sm:shrink-0">
+                <mat-button-toggle-group
+                    [value]="projectId()"
+                    (change)="setProject($event.value)"
+                    [hideSingleSelectionIndicator]="true"
+                    class="project-toggle-group"
+                >
                     @if (auth.isSuperAdmin()) {
-                        <button
-                            type="button"
-                            (click)="setProject('all')"
-                            class="flex-1 cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:flex-none"
-                            [class]="projectId() === 'all' ? 'bg-white text-zinc-800 shadow-sm dark:bg-zinc-600 dark:text-white' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-300'"
-                        >
-                            Tous
-                        </button>
+                        <mat-button-toggle value="all">Tous</mat-button-toggle>
                     }
                     @for (proj of projects(); track proj.id) {
-                        <button
-                            type="button"
-                            (click)="setProject(proj.id.toString())"
-                            class="flex-1 cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors sm:flex-none"
-                            [class]="projectId() === proj.id.toString() ? 'bg-white text-zinc-800 shadow-sm dark:bg-zinc-600 dark:text-white' : 'text-zinc-500 hover:text-zinc-700 dark:text-zinc-300'"
-                        >
-                            {{ proj.name }}
-                        </button>
+                        <mat-button-toggle [value]="proj.id.toString()">{{ proj.name }}</mat-button-toggle>
                     }
-                </div>
+                </mat-button-toggle-group>
             }
         </div>
-    </div>
+    </mat-card>
 
     <!-- Barre de statut drag & drop / API -->
-    <div class="mb-1.5 flex h-5 items-center text-xs" aria-live="polite">
+    <div class="status-strip" aria-live="polite">
         @if (dragging() !== null) {
-            <div class="flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
-                <i class="hgi-stroke hgi-arrow-left-right"></i>
+            <div class="status-msg" style="color: var(--mat-sys-on-surface-variant)">
+                <mat-icon>swap_horiz</mat-icon>
                 <span>Déposez le ticket dans une colonne pour changer son statut</span>
             </div>
         } @else if (mutating()) {
-            <div class="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
-                <i class="hgi-stroke hgi-loading-03 animate-spin"></i>
+            <div class="status-msg text-status-blue">
+                <mat-spinner diameter="16" />
                 <span>Mise à jour en cours…</span>
             </div>
         } @else if (notice()) {
-            <div class="flex items-center gap-1.5 text-green-600 dark:text-green-400">
-                <i class="hgi-stroke hgi-checkmark-circle-02"></i>
+            <div class="status-msg text-status-green">
+                <mat-icon>check_circle</mat-icon>
                 <span>{{ notice() }}</span>
             </div>
         }
     </div>
 
     <!-- Colonnes Kanban -->
-    <div class="snap-x snap-mandatory overflow-x-auto pb-2 sm:snap-none">
-        <div class="flex h-[calc(100dvh-15rem)] min-h-96 w-max gap-6 sm:w-full">
+    <div class="kanban-scroll">
+        <div class="kanban-columns">
             @for (colKey of statusKeys; track colKey) {
                 <div
-                    class="flex h-full w-80 shrink-0 snap-center flex-col rounded-xl border border-zinc-200/80 bg-zinc-50 p-2 transition dark:border-zinc-700/60 dark:bg-zinc-900/70 sm:w-0 sm:flex-1"
-                    [class]="over() === colKey ? 'ring-2 ring-blue-500/60 bg-blue-50/40 dark:bg-blue-950/20' : ''"
+                    class="kanban-col"
+                    [class.is-over]="over() === colKey"
                     (dragover)="onDragOver($event, colKey)"
                     (dragleave)="onDragLeave($event, colKey)"
                     (drop)="handleDrop($event, colKey)"
                 >
-                    <!-- En-tête de colonne -->
-                    <div class="mb-2 flex items-center justify-between px-1.5 py-1">
-                        <div class="flex items-center gap-2">
-                            <span class="size-2.5 rounded-full" [class]="statuses[colKey].dot"></span>
-                            <h2 class="text-sm font-semibold text-zinc-900 dark:text-white">{{ statuses[colKey].title }}</h2>
+                    <div class="col-head">
+                        <div class="col-title-wrap">
+                            <span class="dot-indicator" [class]="statuses[colKey].dot"></span>
+                            <h2 class="col-title">{{ statuses[colKey].title }}</h2>
                         </div>
-                        <span class="rounded-full bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                            {{ columns()[colKey]?.total ?? 0 }}
-                        </span>
+                        <span class="col-count tabular-nums">{{ columns()[colKey]?.total ?? 0 }}</span>
                     </div>
 
-                    <!-- Liste des cartes -->
-                    <div class="flex-1 space-y-2 overflow-y-auto pr-0.5">
+                    <div class="col-list">
                         @if (!ready() || loadingBoard()) {
-                            <div class="space-y-2">
-                                @for (idx of [1, 2, 3, 4]; track idx) {
-                                    <div class="h-24 animate-pulse rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-800">
-                                        <div class="h-3 w-20 rounded bg-zinc-200 dark:bg-zinc-700"></div>
-                                        <div class="mt-2 h-4 w-3/4 rounded bg-zinc-200 dark:bg-zinc-700"></div>
-                                        <div class="mt-2 h-3 w-1/2 rounded bg-zinc-200 dark:bg-zinc-700"></div>
-                                    </div>
-                                }
-                            </div>
+                            @for (idx of [1, 2, 3, 4]; track idx) {
+                                <div class="skeleton-card">
+                                    <div class="skel-line skel-w-30"></div>
+                                    <div class="skel-line skel-w-75"></div>
+                                    <div class="skel-line skel-w-50"></div>
+                                </div>
+                            }
                         } @else if (columns()[colKey]?.error) {
-                            <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700 dark:border-red-700/40 dark:bg-red-950/30 dark:text-red-300">
+                            <div class="mat-alert mat-alert-danger">
                                 {{ columns()[colKey]?.error }}
                             </div>
                         } @else if ((columns()[colKey]?.tickets?.length ?? 0) === 0) {
-                            <div class="flex h-28 items-center justify-center rounded-lg border border-dashed border-zinc-300 text-xs text-zinc-400 dark:border-zinc-700">
-                                Aucun ticket
-                            </div>
+                            <div class="col-empty">Aucun ticket</div>
                         } @else {
                             @for (card of (columns()[colKey]?.tickets ?? []); track card.id) {
-                                <div
+                                <mat-card
+                                    appearance="outlined"
+                                    matRipple
                                     draggable="true"
                                     (dragstart)="dragging.set(card.id); from.set(colKey)"
                                     (dragend)="dragging.set(null); from.set(null); over.set(null)"
                                     (click)="openTicket(card.id)"
-                                    class="group cursor-pointer rounded-xl border border-zinc-200/80 bg-zinc-100/70 p-[2px] transition hover:border-zinc-300 dark:border-zinc-700/60 dark:bg-zinc-900/50 dark:hover:border-zinc-600"
+                                    class="ticket-card"
                                 >
-                                    <div class="flex items-center gap-1.5 px-2.5 py-1 text-[11px]">
-                                        <span class="font-mono font-semibold text-zinc-700 dark:text-zinc-300">{{ card.num || ('#' + card.id) }}</span>
+                                    <div class="ticket-meta-top">
+                                        <span class="font-mono ticket-num">{{ card.num || ('#' + card.id) }}</span>
                                         @if (card.attention) {
-                                            <span class="inline-flex size-2 rounded-full bg-red-500" title="Réponse client en attente"></span>
+                                            <span class="dot-indicator bg-red-500" matTooltip="Réponse client en attente"></span>
                                         }
                                         @if (card.project) {
-                                            <span class="truncate text-zinc-500 dark:text-zinc-400">• {{ card.project }}</span>
+                                            <span class="truncate">· {{ card.project }}</span>
                                         }
                                         @if (card.label) {
-                                            <span class="ms-auto max-w-28 truncate rounded bg-zinc-200/80 px-1.5 py-0.5 text-[10px] font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-                                                {{ card.label }}
-                                            </span>
+                                            <span class="ticket-label-text truncate">{{ card.label }}</span>
                                         }
                                     </div>
 
-                                    <div class="flex items-start gap-2 rounded-[10px] border border-zinc-200/80 bg-white px-3 py-2.5 shadow-2xs transition group-hover:border-zinc-300 dark:border-zinc-700 dark:bg-zinc-800 dark:group-hover:border-zinc-600">
-                                        <div class="min-w-0 flex-1">
-                                            <div class="truncate text-[13px] font-medium leading-tight text-zinc-900 dark:text-white" [title]="card.subject">
+                                    <div class="ticket-body">
+                                        <div class="ticket-info">
+                                            <div class="ticket-subject truncate" [title]="card.subject">
                                                 {{ card.subject || '(sans objet)' }}
                                             </div>
                                             @if (card.client) {
-                                                <div class="mt-0.5 truncate text-[11px] leading-tight text-zinc-500 dark:text-zinc-400">{{ card.client }}</div>
+                                                <div class="ticket-client truncate">{{ card.client }}</div>
                                             }
-                                            <div class="mt-1.5 flex min-w-0 items-center gap-1.5 text-[11px] leading-tight">
+                                            <div class="ticket-bottom-meta tabular-nums">
                                                 @if (card.order) {
-                                                    <span class="shrink-0 font-semibold text-zinc-700 dark:text-zinc-200">Cmd {{ card.order }}</span>
+                                                    <span class="ticket-order">Cmd {{ card.order }}</span>
                                                 }
                                                 @if (card.order && card.date) {
-                                                    <span class="text-zinc-400">•</span>
+                                                    <span>·</span>
                                                 }
                                                 @if (card.date) {
-                                                    <span class="truncate font-medium text-zinc-600 dark:text-zinc-300">
-                                                        {{ card.date }}{{ card.time ? ' ' + card.time : '' }}
-                                                    </span>
+                                                    <span class="truncate">{{ card.date }}{{ card.time ? ' ' + card.time : '' }}</span>
                                                 }
                                             </div>
                                         </div>
 
-                                        <div class="relative flex shrink-0 items-center gap-1" (click)="$event.stopPropagation()">
+                                        <div class="ticket-actions" (click)="$event.stopPropagation()">
                                             @if (card.assignee) {
-                                                <span
-                                                    class="inline-flex size-6 items-center justify-center rounded-full bg-zinc-200 text-[10px] font-bold text-zinc-800 dark:bg-zinc-700 dark:text-white"
-                                                    [title]="'Assigné à ' + card.assignee"
-                                                >
+                                                <span class="agent-avatar" [matTooltip]="'Assigné à ' + card.assignee">
                                                     {{ initials(card.assignee) }}
                                                 </span>
                                             }
                                             @if (auth.meId() !== null) {
                                                 <button
+                                                    mat-icon-button
                                                     type="button"
                                                     (click)="takeTicket(card)"
                                                     [disabled]="card.assignee_id === auth.meId()"
-                                                    [title]="card.assignee_id === auth.meId() ? 'Pris' : 'Prendre'"
-                                                    class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                                                    [matTooltip]="card.assignee_id === auth.meId() ? 'Pris' : 'Prendre'"
+                                                    class="mini-icon-btn"
                                                 >
-                                                    <i
-                                                        class="hgi-stroke text-xs"
-                                                        [class]="card.assignee_id === auth.meId() ? 'hgi-checkmark-circle-02 text-green-500' : 'hgi-hand-grip'"
-                                                    ></i>
+                                                    <mat-icon [class]="card.assignee_id === auth.meId() ? 'text-status-green' : ''">
+                                                        {{ card.assignee_id === auth.meId() ? 'check_circle' : 'pan_tool' }}
+                                                    </mat-icon>
                                                 </button>
                                             }
                                             @if (auth.canAssign()) {
-                                                <div class="relative">
-                                                    <button
-                                                        type="button"
-                                                        (click)="toggleAssignMenu($event, card.id)"
-                                                        title="Assigner"
-                                                        class="inline-flex size-6 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-100 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-700"
-                                                    >
-                                                        <i class="hgi-stroke hgi-user-add-01 text-xs"></i>
-                                                    </button>
-                                                    @if (openAssignId() === card.id) {
-                                                        <div class="absolute right-0 z-30 mt-1 w-44 rounded-lg border border-zinc-200 bg-white p-1 shadow-lg dark:border-zinc-700 dark:bg-zinc-800">
-                                                            <div class="px-2 py-1 text-[10px] font-semibold uppercase text-zinc-400">Assigner à</div>
-                                                            @for (u of users(); track u.id) {
-                                                                <button
-                                                                    type="button"
-                                                                    (click)="assignTicket(card, u.id); openAssignId.set(null)"
-                                                                    class="flex w-full cursor-pointer items-center justify-between rounded px-2 py-1.5 text-left text-xs text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-700"
-                                                                >
-                                                                    <span>{{ u.name }}</span>
-                                                                    @if (card.assignee_id === u.id) {
-                                                                        <i class="hgi-stroke hgi-tick-02 text-xs text-green-500"></i>
-                                                                    }
-                                                                </button>
+                                                <button
+                                                    mat-icon-button
+                                                    type="button"
+                                                    [matMenuTriggerFor]="assignMenu"
+                                                    matTooltip="Assigner"
+                                                    class="mini-icon-btn"
+                                                >
+                                                    <mat-icon>person_add</mat-icon>
+                                                </button>
+                                                <mat-menu #assignMenu="matMenu">
+                                                    <div style="padding:0.35rem 1rem; font-size:0.72rem; font-weight:700; text-transform:uppercase; color:var(--mat-sys-on-surface-variant);">
+                                                        Assigner à
+                                                    </div>
+                                                    @for (u of users(); track u.id) {
+                                                        <button
+                                                            mat-menu-item
+                                                            type="button"
+                                                            (click)="assignTicket(card, u.id)"
+                                                        >
+                                                            @if (card.assignee_id === u.id) {
+                                                                <mat-icon class="text-status-green">check</mat-icon>
+                                                            } @else {
+                                                                <mat-icon>person_outline</mat-icon>
                                                             }
-                                                        </div>
+                                                            <span>{{ u.name }}</span>
+                                                        </button>
                                                     }
-                                                </div>
+                                                </mat-menu>
                                             }
                                         </div>
                                     </div>
-                                </div>
+                                </mat-card>
                             }
 
                             @if (columns()[colKey] && columns()[colKey]!.page < columns()[colKey]!.lastPage) {
                                 <button
+                                    mat-stroked-button
                                     type="button"
                                     (click)="loadMore(colKey)"
-                                    class="w-full cursor-pointer rounded-lg border border-zinc-200 bg-white py-1.5 text-xs font-medium text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+                                    class="load-more-btn"
                                 >
                                     Charger plus...
                                 </button>
@@ -446,7 +887,6 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
     readonly from = signal<string | null>(null);
     readonly over = signal<string | null>(null);
     readonly notice = signal<string | null>(null);
-    readonly openAssignId = signal<number | string | null>(null);
 
     readonly distOpen = signal(false);
     readonly distReady = signal(false);
@@ -463,11 +903,6 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
     private dataSub: Subscription | null = null;
     private searchTimer: ReturnType<typeof setTimeout> | null = null;
     private noticeTimer: ReturnType<typeof setTimeout> | null = null;
-
-    @HostListener('document:click')
-    onDocumentClick(): void {
-        this.openAssignId.set(null);
-    }
 
     ngOnInit(): void {
         if (!isPlatformBrowser(this.platformId)) return;
@@ -494,11 +929,6 @@ export class KanbanBoardComponent implements OnInit, OnDestroy {
 
     initials(name: string): string {
         return initialsFor(name);
-    }
-
-    toggleAssignMenu(event: Event, cardId: number | string): void {
-        event.stopPropagation();
-        this.openAssignId.update((cur) => (cur === cardId ? null : cardId));
     }
 
     private async initBoard(): Promise<void> {

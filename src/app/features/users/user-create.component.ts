@@ -2,6 +2,13 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '../../core/services/toast.service';
@@ -14,89 +21,121 @@ interface ProjectOption {
 @Component({
     selector: 'app-user-create',
     standalone: true,
-    imports: [FormsModule, RouterLink],
+    imports: [
+        FormsModule,
+        RouterLink,
+        MatCardModule,
+        MatFormFieldModule,
+        MatInputModule,
+        MatSelectModule,
+        MatCheckboxModule,
+        MatButtonModule,
+        MatIconModule,
+    ],
+    styles: [`
+        .user-form-wrap {
+            max-width: 42rem;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        .form-card {
+            padding: 1.5rem;
+            background-color: var(--mat-sys-surface);
+        }
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        .section-label {
+            margin-bottom: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .projects-checks {
+            display: grid;
+            gap: 0.5rem;
+        }
+        .project-check-tile {
+            padding: 0.35rem 0.6rem;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-small);
+        }
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+            padding-top: 0.75rem;
+        }
+        @media (min-width: 640px) {
+            .projects-checks { grid-template-columns: 1fr 1fr; }
+        }
+    `],
     template: `
-<div class="mx-auto w-full max-w-2xl space-y-6">
+<div class="user-form-wrap">
     <div>
-        <a routerLink="/users" class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white">
-            <i class="hgi-stroke hgi-arrow-left-01"></i>
+        <a mat-button routerLink="/users" style="margin-bottom:0.5rem; margin-left:-0.5rem;">
+            <mat-icon>arrow_back</mat-icon>
             <span>Retour aux utilisateurs</span>
         </a>
-        <h1 class="text-2xl font-semibold text-zinc-900 dark:text-white">Ajouter un utilisateur</h1>
-        <p class="mt-1 text-sm text-zinc-500 dark:text-zinc-400">Créez un compte et affectez-le aux projets concernés.</p>
+        <h1 class="page-title">Ajouter un utilisateur</h1>
+        <p class="page-subtitle">Créez un compte et affectez-le aux projets concernés.</p>
     </div>
 
     @if (error()) {
-        <div class="rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
-            {{ error() }}
+        <div class="mat-alert mat-alert-danger">
+            <mat-icon>error_outline</mat-icon>
+            <span>{{ error() }}</span>
         </div>
     }
 
-    <div class="rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-700 dark:bg-zinc-800">
-        <form (ngSubmit)="submit()" class="space-y-5">
-            <div>
-                <label class="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Nom complet</label>
-                <input
-                    type="text"
-                    name="name"
-                    [(ngModel)]="name"
-                    required
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                />
-            </div>
-            <div>
-                <label class="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Adresse e-mail</label>
-                <input
-                    type="email"
-                    name="email"
-                    [(ngModel)]="email"
-                    required
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                />
-            </div>
-            <div>
-                <label class="mb-1.5 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Rôle</label>
-                <select
-                    name="role"
-                    [(ngModel)]="role"
-                    class="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-900 dark:text-white"
-                >
-                    <option value="simple_user">Utilisateur</option>
-                    <option value="super_admin">Super admin</option>
-                </select>
-            </div>
+    <mat-card appearance="outlined" class="form-card">
+        <form (ngSubmit)="submit()" class="form-stack">
+            <mat-form-field appearance="outline">
+                <mat-label>Nom complet</mat-label>
+                <input matInput type="text" name="name" [(ngModel)]="name" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+                <mat-label>Adresse e-mail</mat-label>
+                <input matInput type="email" name="email" [(ngModel)]="email" required />
+            </mat-form-field>
+
+            <mat-form-field appearance="outline">
+                <mat-label>Rôle</mat-label>
+                <mat-select name="role" [(ngModel)]="role">
+                    <mat-option value="simple_user">Utilisateur</mat-option>
+                    <mat-option value="super_admin">Super admin</mat-option>
+                </mat-select>
+            </mat-form-field>
 
             <div>
-                <label class="mb-2 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">Projets affectés</label>
-                <div class="grid gap-2 sm:grid-cols-2">
+                <div class="section-label">Projets affectés</div>
+                <div class="projects-checks">
                     @for (p of projects(); track p.id) {
-                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
-                            <input
-                                type="checkbox"
+                        <div class="project-check-tile">
+                            <mat-checkbox
                                 [checked]="isSelected(p.id)"
-                                (change)="toggleProject(p.id, $any($event.target).checked)"
-                                class="size-4 rounded"
-                            />
-                            <span>{{ p.name }}</span>
-                        </label>
+                                (change)="toggleProject(p.id, $event.checked)"
+                            >
+                                {{ p.name }}
+                            </mat-checkbox>
+                        </div>
                     }
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3 pt-2">
-                <a routerLink="/users" class="rounded-lg px-4 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700">
-                    Annuler
-                </a>
-                <button
-                    type="submit"
-                    [disabled]="saving()"
-                    class="cursor-pointer rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
-                >
+            <div class="form-actions">
+                <a mat-button routerLink="/users">Annuler</a>
+                <button mat-flat-button type="submit" [disabled]="saving()">
                     {{ saving() ? 'Création…' : 'Créer' }}
                 </button>
             </div>
         </form>
-    </div>
+    </mat-card>
 </div>
     `,
 })

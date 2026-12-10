@@ -2,6 +2,13 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Component, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatSelectModule } from '@angular/material/select';
+import { MatTableModule } from '@angular/material/table';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { firstValueFrom } from 'rxjs';
 
 interface RedundantGroup {
@@ -14,12 +21,67 @@ interface RedundantGroup {
 @Component({
     selector: 'app-redundant-tickets',
     standalone: true,
-    imports: [FormsModule],
+    imports: [
+        FormsModule,
+        MatCardModule,
+        MatFormFieldModule,
+        MatSelectModule,
+        MatButtonModule,
+        MatIconModule,
+        MatTableModule,
+        MatTooltipModule,
+    ],
+    styles: [`
+        .redundant-wrap {
+            max-width: 90rem;
+            margin: 0 auto;
+        }
+        .toolbar {
+            margin-top: 1.25rem;
+            margin-bottom: 1.25rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .toolbar-right {
+            margin-left: auto;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .subjects-count {
+            margin-bottom: 0.35rem;
+            font-size: 0.75rem;
+            color: var(--mat-sys-on-surface-variant);
+        }
+        .subjects-list {
+            margin: 0;
+            padding: 0;
+            list-style: none;
+            border: 1px solid var(--mat-sys-outline-variant);
+            border-radius: var(--mat-sys-corner-small);
+            overflow: hidden;
+        }
+        .subjects-list li {
+            padding: 0.45rem 0.75rem;
+            font-size: 0.78rem;
+            border-bottom: 1px solid var(--mat-sys-outline-variant);
+        }
+        .subjects-list li:last-child {
+            border-bottom: none;
+        }
+        .empty-cell {
+            padding: 2rem;
+            text-align: center;
+            color: var(--mat-sys-on-surface-variant);
+        }
+    `],
     template: `
-<div class="mx-auto max-w-[90rem]">
-    <div class="space-y-1">
-        <h1 class="text-2xl font-medium text-zinc-900 dark:text-white">Tickets redondants</h1>
-        <p class="text-sm text-zinc-500 dark:text-zinc-400">
+<div class="redundant-wrap">
+    <div>
+        <h1 class="page-title">Tickets redondants</h1>
+        <p class="page-subtitle">
             Expéditeurs ayant généré plusieurs tickets similaires.
             @if (loaded()) {
                 <span>({{ total() }} groupes)</span>
@@ -27,111 +89,99 @@ interface RedundantGroup {
         </p>
     </div>
 
-    <div class="mt-5 flex flex-wrap items-center gap-3">
-        <select
-            [(ngModel)]="status"
-            (ngModelChange)="page = 1; load()"
-            class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-        >
-            <option value="all">Tous les statuts</option>
-        </select>
-        <select
-            [(ngModel)]="dateRange"
-            (ngModelChange)="page = 1; load()"
-            class="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-        >
-            <option value="1">Période : 1</option>
-        </select>
-        <div class="ms-auto flex items-center gap-2">
-            <button
-                type="button"
-                (click)="load()"
-                class="cursor-pointer rounded-lg p-1.5 text-zinc-500 hover:bg-zinc-200 dark:text-zinc-400 dark:hover:bg-zinc-700"
-                title="Actualiser"
-            >
-                <i class="hgi-stroke hgi-refresh" [class.animate-spin]="loading()"></i>
+    <div class="toolbar">
+        <mat-form-field appearance="outline" class="mat-form-compact" style="width:11.5rem;">
+            <mat-label>Statut</mat-label>
+            <mat-select [(ngModel)]="status" (ngModelChange)="page = 1; load()">
+                <mat-option value="all">Tous les statuts</mat-option>
+            </mat-select>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="mat-form-compact" style="width:10.5rem;">
+            <mat-label>Période</mat-label>
+            <mat-select [(ngModel)]="dateRange" (ngModelChange)="page = 1; load()">
+                <mat-option value="1">Période : 1</mat-option>
+            </mat-select>
+        </mat-form-field>
+
+        <div class="toolbar-right">
+            <button mat-icon-button type="button" (click)="load()" matTooltip="Actualiser" aria-label="Actualiser">
+                <mat-icon [class.is-spinning]="loading()">refresh</mat-icon>
             </button>
-            <span class="text-xs text-zinc-500">Par page</span>
-            <select
-                [(ngModel)]="perPage"
-                (ngModelChange)="page = 1; load()"
-                class="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-xs dark:border-zinc-700 dark:bg-zinc-900"
-            >
-                <option value="10">10</option>
-                <option value="25">25</option>
-                <option value="50">50</option>
-                <option value="100">100</option>
-            </select>
+            <mat-form-field appearance="outline" class="mat-form-compact" style="width:7.5rem;">
+                <mat-label>Par page</mat-label>
+                <mat-select [(ngModel)]="perPage" (ngModelChange)="page = 1; load()">
+                    <mat-option value="10">10</mat-option>
+                    <mat-option value="25">25</mat-option>
+                    <mat-option value="50">50</mat-option>
+                    <mat-option value="100">100</mat-option>
+                </mat-select>
+            </mat-form-field>
         </div>
     </div>
 
-    <div class="mt-5 overflow-hidden rounded-xl border border-zinc-300/70 bg-white dark:border-zinc-700 dark:bg-zinc-800">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 text-sm dark:divide-zinc-700">
-                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900/70 dark:text-zinc-400">
-                    <tr>
-                        <th class="w-10 px-4 py-3"></th>
-                        <th class="px-4 py-3 text-left">Expéditeur</th>
-                        <th class="px-4 py-3 text-left">N° commande</th>
-                        <th class="px-4 py-3 text-right">Tickets</th>
-                        <th class="px-4 py-3 text-left">Sujets</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                    @if (!loaded()) {
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-500">Chargement…</td></tr>
-                    } @else if (rows().length === 0) {
-                        <tr><td colspan="5" class="px-4 py-8 text-center text-zinc-500">Aucun ticket redondant.</td></tr>
-                    } @else {
-                        @for (group of rows(); track keyFor(group)) {
-                            <tr>
-                                <td class="px-4 py-3 align-top">
-                                    <button
-                                        type="button"
-                                        (click)="toggleRow(keyFor(group))"
-                                        class="cursor-pointer rounded p-1 hover:bg-zinc-100 dark:hover:bg-zinc-700"
-                                    >
-                                        <i
-                                            class="hgi-stroke hgi-arrow-down-01 inline-block transition-transform"
-                                            [class.-rotate-90]="isCollapsed(keyFor(group))"
-                                        ></i>
-                                    </button>
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-3 align-top font-semibold text-zinc-900 dark:text-white">{{ group.mail }}</td>
-                                <td class="px-4 py-3 align-top">
-                                    <span
-                                        class="rounded px-2 py-0.5 text-xs font-semibold"
-                                        [class]="group.order === 'inconnu' ? 'bg-zinc-100 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-300' : 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300'"
-                                    >
-                                        {{ group.order }}
-                                    </span>
-                                </td>
-                                <td class="px-4 py-3 text-right align-top">
-                                    <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-semibold text-red-700 dark:bg-red-500/20 dark:text-red-300">
-                                        {{ group.count }}
-                                    </span>
-                                </td>
-                                <td class="max-w-xl px-4 py-3 align-top">
-                                    @if (isCollapsed(keyFor(group))) {
-                                        <div class="truncate text-xs">{{ group.subjects[0] || '' }}</div>
-                                    } @else {
-                                        <div>
-                                            <div class="mb-1 text-xs text-zinc-500">{{ group.subjects.length }} sujet(s) distinct(s)</div>
-                                            <ul class="divide-y divide-zinc-100 rounded-md border border-zinc-200 dark:divide-zinc-700 dark:border-zinc-700">
-                                                @for (s of group.subjects; track $index) {
-                                                    <li class="px-3 py-1.5 text-xs">{{ s }}</li>
-                                                }
-                                            </ul>
-                                        </div>
+    <mat-card appearance="outlined" class="mat-table-shell">
+        @if (!loaded()) {
+            <div class="empty-cell">Chargement…</div>
+        } @else if (rows().length === 0) {
+            <div class="empty-cell">Aucun ticket redondant.</div>
+        } @else {
+            <table mat-table [dataSource]="rows()">
+                <ng-container matColumnDef="expand">
+                    <th mat-header-cell *matHeaderCellDef style="width:3rem;"></th>
+                    <td mat-cell *matCellDef="let group" style="vertical-align:top; padding-top:0.4rem;">
+                        <button mat-icon-button type="button" (click)="toggleRow(keyFor(group))" aria-label="Développer">
+                            <mat-icon>{{ isCollapsed(keyFor(group)) ? 'chevron_right' : 'expand_more' }}</mat-icon>
+                        </button>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="mail">
+                    <th mat-header-cell *matHeaderCellDef>Expéditeur</th>
+                    <td mat-cell *matCellDef="let group" style="white-space:nowrap; vertical-align:top; padding-top:0.85rem; font-weight:700;">
+                        {{ group.mail }}
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="order">
+                    <th mat-header-cell *matHeaderCellDef>N° commande</th>
+                    <td mat-cell *matCellDef="let group" style="vertical-align:top; padding-top:0.75rem;">
+                        <span class="mat-tag" [class]="group.order === 'inconnu' ? 'mat-tag-neutral' : 'mat-tag-green'">
+                            {{ group.order }}
+                        </span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="count">
+                    <th mat-header-cell *matHeaderCellDef style="text-align:right;">Tickets</th>
+                    <td mat-cell *matCellDef="let group" style="text-align:right; vertical-align:top; padding-top:0.75rem;">
+                        <span class="mat-tag mat-tag-red tabular-nums">{{ group.count }}</span>
+                    </td>
+                </ng-container>
+
+                <ng-container matColumnDef="subjects">
+                    <th mat-header-cell *matHeaderCellDef>Sujets</th>
+                    <td mat-cell *matCellDef="let group" style="max-width:36rem; vertical-align:top; padding:0.75rem 1rem;">
+                        @if (isCollapsed(keyFor(group))) {
+                            <div class="truncate" style="font-size:0.8rem;">{{ group.subjects[0] || '' }}</div>
+                        } @else {
+                            <div>
+                                <div class="subjects-count">{{ group.subjects.length }} sujet(s) distinct(s)</div>
+                                <ul class="subjects-list">
+                                    @for (s of group.subjects; track $index) {
+                                        <li>{{ s }}</li>
                                     }
-                                </td>
-                            </tr>
+                                </ul>
+                            </div>
                         }
-                    }
-                </tbody>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
             </table>
-        </div>
-    </div>
+        }
+    </mat-card>
 </div>
     `,
 })
@@ -139,6 +189,7 @@ export class RedundantTicketsComponent implements OnInit {
     private readonly http = inject(HttpClient);
     private readonly platformId = inject(PLATFORM_ID);
 
+    readonly displayedColumns = ['expand', 'mail', 'order', 'count', 'subjects'];
     readonly loaded = signal(false);
     readonly loading = signal(false);
     readonly total = signal(0);
