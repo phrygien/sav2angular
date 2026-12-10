@@ -1,0 +1,5 @@
+{
+  "name": "CosmIA SAV",
+  "description": "Interface de gestion de tickets SAV et suivi client CosmIA avec tableaux Kanban, analyses et réponses assistées.",
+  "requestFramePermissions": []
+}
